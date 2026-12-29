@@ -42,6 +42,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "../../contexts/AuthContext";
 import { CartIcon } from "../Cart/CartIcon";
 import { CartDrawer } from "../Cart/CartDrawer";
+import { NotificationBell } from "../Notifications/NotificationBell";
 import { AppVersionLabel } from "../AppVersionLabel/AppVersionLabel";
 
 interface NavbarProps {
@@ -266,6 +267,8 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage = "home" }) => {
               .map(renderNavButton)}
           </Box>
         )}
+
+        {isAuthenticated && <NotificationBell />}
 
         {isAuthenticated && user?.role === "estudiante" && (
           <CartIcon onClick={handleCartOpen} />
