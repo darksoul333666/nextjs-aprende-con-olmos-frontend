@@ -47,6 +47,7 @@ import {
   Slideshow,
   Article,
   Description,
+  Headphones,
 } from "@mui/icons-material";
 import { VideoPlayer } from "../VideoPlayer/components/VideoPlayer";
 import {
@@ -201,6 +202,7 @@ export const CoursePlayer: React.FC<CoursePlayerProps> = ({
       docx: "Documento",
       pdf: "PDF",
       image: "Imagen",
+      audio: "Audio",
     };
 
     return labels[type];
@@ -220,10 +222,30 @@ export const CoursePlayer: React.FC<CoursePlayerProps> = ({
         return <PictureAsPdf fontSize="small" color="error" />;
       case "image":
         return <Image fontSize="small" color="success" />;
+      case "audio":
+        return <Headphones fontSize="small" color="secondary" />;
       default:
         return <Description fontSize="small" color="action" />;
     }
   };
+
+  const renderAudioPlayer = (resource: CourseResource, paddingLeft: number) =>
+    resource.type === "audio" && !resource.isLocked && resource.url ? (
+      <Box
+        component="li"
+        sx={{ listStyle: "none", pl: paddingLeft, pr: 2, pb: 1.5 }}
+      >
+        <audio
+          controls
+          preload="none"
+          src={resource.url}
+          style={{ width: "100%" }}
+          aria-label={`Reproducir ${resource.title}`}
+        >
+          Tu navegador no puede reproducir este audio.
+        </audio>
+      </Box>
+    ) : null;
 
   const handleResourceDownload = useCallback((resource: CourseResource) => {
     if (resource.isLocked || !resource.url) {
@@ -362,6 +384,7 @@ export const CoursePlayer: React.FC<CoursePlayerProps> = ({
     "pdf",
     "powerpoint",
     "docx",
+    "audio",
     "image",
   ];
 
@@ -1103,7 +1126,8 @@ export const CoursePlayer: React.FC<CoursePlayerProps> = ({
                       </Box>
                       <List dense sx={{ p: 0 }}>
                         {resources.map((resource) => (
-                          <ListItem key={resource._id} disablePadding>
+                          <React.Fragment key={resource._id}>
+                          <ListItem disablePadding>
                             <ListItemButton
                               onClick={() => handleResourceDownload(resource)}
                               disabled={resource.isLocked || !resource.url}
@@ -1158,6 +1182,8 @@ export const CoursePlayer: React.FC<CoursePlayerProps> = ({
                               )}
                             </ListItemButton>
                           </ListItem>
+                          {renderAudioPlayer(resource, 2)}
+                          </React.Fragment>
                         ))}
                       </List>
                     </Box>
@@ -1341,8 +1367,8 @@ export const CoursePlayer: React.FC<CoursePlayerProps> = ({
                         </Typography>
                         <List dense sx={{ p: 0 }}>
                           {visibleResources.map((resource) => (
+                            <React.Fragment key={resource._id}>
                             <ListItem
-                              key={resource._id}
                               disablePadding
                               sx={{
                                 "&:hover": {
@@ -1405,6 +1431,8 @@ export const CoursePlayer: React.FC<CoursePlayerProps> = ({
                                 )}
                               </ListItemButton>
                             </ListItem>
+                            {renderAudioPlayer(resource, 4)}
+                            </React.Fragment>
                           ))}
                         </List>
                       </Box>
