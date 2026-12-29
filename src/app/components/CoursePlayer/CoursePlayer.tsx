@@ -744,7 +744,10 @@ export const CoursePlayer: React.FC<CoursePlayerProps> = ({
         });
       }
       setEvaluationResult(
-        `Resultado: ${result.score}% (${result.correctAnswers}/${result.totalQuestions})`,
+        `Resultado: ${result.score}% (${result.correctAnswers}/${result.totalQuestions})` +
+          (result.certificateIssued
+            ? ". ¡Felicidades! Tu certificado ya está disponible en Mis cursos."
+            : ""),
       );
     } catch {
       setEvaluationError("No se pudo enviar la evaluación");

@@ -6,7 +6,7 @@ import { Navbar } from "../Navigation/Navbar";
 import { useAuth } from "../../contexts/AuthContext";
 
 interface AdminLayoutProps {
-  pageKey: "admin" | "admin-users" | "admin-courses";
+  pageKey: "admin" | "admin-users" | "admin-courses" | "admin-promotions";
   title: string;
   subtitle?: string;
   actions?: React.ReactNode;

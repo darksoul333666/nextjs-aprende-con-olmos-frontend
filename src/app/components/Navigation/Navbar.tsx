@@ -180,6 +180,12 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage = "home" }) => {
       icon: <LibraryBooks />,
       pageKey: "admin-courses",
     },
+    {
+      label: "Promociones",
+      path: "/admin/promotions",
+      icon: <LocalOffer />,
+      pageKey: "admin-promotions",
+    },
   ];
 
   const navItems =

@@ -49,6 +49,8 @@ export interface EvaluationSubmissionResult {
   passed: boolean;
   correctAnswers: number;
   totalQuestions: number;
+  // true si al aprobar se emitió el certificado del curso
+  certificateIssued?: boolean;
 }
 
 export type SaveEvaluationRequest = Omit<

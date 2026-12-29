@@ -82,6 +82,70 @@ export interface AdminReport {
   }>;
 }
 
+
+export type AdminPromotionStatus = "active" | "scheduled" | "ended" | "disabled";
+
+export interface AdminPromotion {
+  _id: string;
+  courseId: string | null;
+  courseTitle: string;
+  teacherName: string | null;
+  discountPercentage: number;
+  startsAt: string;
+  endsAt: string;
+  isActive: boolean;
+  status: AdminPromotionStatus;
+  purchases: number;
+  revenue: number;
+  createdAt: string;
+}
+
+export interface AdminGiftCard {
+  _id: string;
+  name: string;
+  code: string;
+  courseId: string | null;
+  courseTitle: string;
+  teacherName: string | null;
+  maxRedemptions: number;
+  redeemedCount: number;
+  isActive: boolean;
+  isExhausted: boolean;
+  createdAt: string;
+}
+
+export interface AdminScholarship {
+  _id: string;
+  studentName: string | null;
+  studentEmail: string;
+  teacherName: string | null;
+  discountPercentage: number;
+  isActive: boolean;
+  purchases: number;
+  createdAt: string;
+}
+
+export interface AdminPromotionsData {
+  promotions: AdminPromotion[];
+  giftCards: AdminGiftCard[];
+  scholarships: AdminScholarship[];
+  courses: Array<{ _id: string; title: string; status: string }>;
+}
+
+export interface AdminCreatePromotionInput {
+  courseId: string;
+  discountPercentage: number;
+  startsAt: string;
+  endsAt: string;
+}
+
+export interface AdminCreateGiftCardInput {
+  courseId: string;
+  name: string;
+  code: string;
+  maxRedemptions: number;
+}
+
 const requireData = <T>(response: { data?: T; message?: string }): T => {
   if (response.data === undefined) {
     throw new Error(response.message || "Respuesta inválida del servidor");
@@ -148,6 +212,31 @@ export const adminService = {
 
   async updateCoursePrice(courseId: string, price: number): Promise<void> {
     await apiService.patch(`/admin/courses/${courseId}/price`, { price });
+  },
+
+  async getPromotions(): Promise<AdminPromotionsData> {
+    const response = await apiService.get<AdminPromotionsData>("/admin/promotions");
+    return requireData(response);
+  },
+
+  async createPromotion(input: AdminCreatePromotionInput): Promise<void> {
+    await apiService.post("/admin/promotions", input);
+  },
+
+  async setPromotionActive(id: string, isActive: boolean): Promise<void> {
+    await apiService.patch(`/admin/promotions/${id}`, { isActive });
+  },
+
+  async createGiftCard(input: AdminCreateGiftCardInput): Promise<void> {
+    await apiService.post("/admin/gift-cards", input);
+  },
+
+  async setGiftCardActive(id: string, isActive: boolean): Promise<void> {
+    await apiService.patch(`/admin/gift-cards/${id}`, { isActive });
+  },
+
+  async setScholarshipActive(id: string, isActive: boolean): Promise<void> {
+    await apiService.patch(`/admin/scholarships/${id}`, { isActive });
   },
 };
 
