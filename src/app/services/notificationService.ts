@@ -9,6 +9,7 @@ export type NotificationType =
   | "ticket_message"
   | "ticket_status"
   | "course_moderation"
+  | "course_deleted"
   | "certificate_issued";
 
 export interface AppNotification {

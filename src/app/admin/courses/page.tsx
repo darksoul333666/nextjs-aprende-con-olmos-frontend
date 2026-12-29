@@ -25,7 +25,8 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
-import { Edit, OpenInNew } from "@mui/icons-material";
+import { DeleteOutline, Edit, OpenInNew } from "@mui/icons-material";
+import { DeleteCourseDialog } from "../../components/DeleteCourseDialog/DeleteCourseDialog";
 import { AdminLayout } from "../../components/AdminLayout/AdminLayout";
 import {
   AdminCourse,
@@ -58,6 +59,7 @@ export default function AdminCoursesPage() {
   const [priceValue, setPriceValue] = useState("");
   const [dialogError, setDialogError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+  const [courseToDelete, setCourseToDelete] = useState<{ id: string; title: string } | null>(null);
 
   const loadCourses = useCallback(async (searchTerm?: string) => {
     setIsLoading(true);
@@ -268,6 +270,25 @@ export default function AdminCoursesPage() {
                             Despublicar
                           </Button>
                         )}
+                        <Tooltip
+                          title={
+                            course.students > 0
+                              ? "No se puede eliminar: tiene alumnos inscritos"
+                              : "Eliminar curso"
+                          }
+                        >
+                          <span>
+                            <IconButton
+                              size="small"
+                              color="error"
+                              disabled={course.students > 0}
+                              aria-label={`Eliminar ${course.title}`}
+                              onClick={() => setCourseToDelete({ id: course._id, title: course.title })}
+                            >
+                              <DeleteOutline fontSize="small" />
+                            </IconButton>
+                          </span>
+                        </Tooltip>
                       </TableCell>
                     </TableRow>
                   );
@@ -360,6 +381,16 @@ export default function AdminCoursesPage() {
           </DialogActions>
         </form>
       </Dialog>
+      <DeleteCourseDialog
+        course={courseToDelete}
+        scope="admin"
+        onClose={() => setCourseToDelete(null)}
+        onDeleted={(message) => {
+          setCourseToDelete(null);
+          setNotice(message);
+          void loadCourses(search);
+        }}
+      />
     </AdminLayout>
   );
 }

@@ -25,6 +25,7 @@ import {
   Select,
   MenuItem,
   Fab,
+  Tooltip,
 } from "@mui/material";
 import {
   Add,
@@ -50,6 +51,7 @@ import {
   TeacherCourse,
 } from "../../services/courseService";
 import { Navbar } from "../../components/Navigation/Navbar";
+import { DeleteCourseDialog } from "../../components/DeleteCourseDialog/DeleteCourseDialog";
 
 export default function TeacherCoursesPage() {
   const router = useRouter();
@@ -62,10 +64,10 @@ export default function TeacherCoursesPage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [showCreateDialog, setShowCreateDialog] = useState(false);
-  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
-  const [selectedCourse, setSelectedCourse] = useState<TeacherCourse | null>(
-    null,
-  );
+  const [courseToDelete, setCourseToDelete] = useState<{
+    id: string;
+    title: string;
+  } | null>(null);
 
   const [newCourse, setNewCourse] = useState({
     title: "",
@@ -218,18 +220,10 @@ export default function TeacherCoursesPage() {
     }
   };
 
-  const handleDeleteCourse = async () => {
-    if (!selectedCourse) return;
-
-    try {
-      // Aquí implementarías la lógica de eliminación si existe el endpoint
-      setSuccess("Curso eliminado exitosamente");
-      setShowDeleteDialog(false);
-      setSelectedCourse(null);
-      fetchCourses();
-    } catch {
-      setError("Error al eliminar el curso");
-    }
+  const handleCourseDeleted = (message: string) => {
+    setCourseToDelete(null);
+    setSuccess(message);
+    fetchCourses();
   };
 
   const formatDuration = (seconds: number): string => {
@@ -642,6 +636,18 @@ export default function TeacherCoursesPage() {
                           >
                             Ocultar
                           </Button>
+                          <Tooltip title="Eliminar curso">
+                            <IconButton
+                              size="small"
+                              color="error"
+                              aria-label={`Eliminar ${course.title}`}
+                              onClick={() =>
+                                setCourseToDelete({ id: course.id, title: course.title })
+                              }
+                            >
+                              <Delete fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
                         </CardActions>
                       </Card>
                     </Box>
@@ -811,6 +817,18 @@ export default function TeacherCoursesPage() {
                           >
                             Editar
                           </Button>
+                          <Tooltip title="Eliminar borrador">
+                            <IconButton
+                              size="small"
+                              color="error"
+                              aria-label={`Eliminar ${draft.title}`}
+                              onClick={() =>
+                                setCourseToDelete({ id: draft.id, title: draft.title })
+                              }
+                            >
+                              <Delete fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
                         </CardActions>
                       </Card>
                     </Box>
@@ -877,28 +895,12 @@ export default function TeacherCoursesPage() {
       </Dialog>
 
       {/* Dialog para confirmar eliminación */}
-      <Dialog
-        open={showDeleteDialog}
-        onClose={() => setShowDeleteDialog(false)}
-      >
-        <DialogTitle>Confirmar Eliminación</DialogTitle>
-        <DialogContent>
-          <Typography>
-            ¿Estás seguro de que quieres eliminar el curso &quot;
-            {selectedCourse?.title}&quot;? Esta acción no se puede deshacer.
-          </Typography>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setShowDeleteDialog(false)}>Cancelar</Button>
-          <Button
-            onClick={handleDeleteCourse}
-            color="error"
-            variant="contained"
-          >
-            Eliminar
-          </Button>
-        </DialogActions>
-      </Dialog>
+      <DeleteCourseDialog
+        course={courseToDelete}
+        scope="teacher"
+        onClose={() => setCourseToDelete(null)}
+        onDeleted={handleCourseDeleted}
+      />
 
       {/* FAB para crear curso rápidamente */}
       <Fab

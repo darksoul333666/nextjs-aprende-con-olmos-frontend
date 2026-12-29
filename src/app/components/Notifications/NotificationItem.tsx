@@ -25,6 +25,7 @@ const typeIcons: Record<NotificationType, React.ReactElement> = {
   ticket_message: <ConfirmationNumber fontSize="small" />,
   ticket_status: <ConfirmationNumber fontSize="small" />,
   course_moderation: <Gavel fontSize="small" />,
+  course_deleted: <Gavel fontSize="small" />,
   certificate_issued: <WorkspacePremium fontSize="small" />,
 };
 
