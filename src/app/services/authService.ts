@@ -142,6 +142,24 @@ class AuthService {
   isAuthenticated(): boolean {
     return !!this.getToken();
   }
+
+  async forgotPassword(email: string): Promise<string> {
+    const response = await apiService.post<null>("/auth/forgot-password", {
+      email,
+    });
+    return (
+      response.message ||
+      "Si el correo está registrado, te enviamos un enlace para restablecer tu contraseña"
+    );
+  }
+
+  async resetPassword(token: string, password: string): Promise<string> {
+    const response = await apiService.post<null>("/auth/reset-password", {
+      token,
+      password,
+    });
+    return response.message || "Tu contraseña se actualizó";
+  }
 }
 
 export const authService = new AuthService();
