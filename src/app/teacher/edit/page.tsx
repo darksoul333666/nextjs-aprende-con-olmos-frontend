@@ -18,6 +18,7 @@ import {
   ListItemSecondaryAction,
   Alert,
   CircularProgress,
+  Avatar,
   Dialog,
   DialogTitle,
   DialogContent,
@@ -34,6 +35,7 @@ import {
   Facebook,
   ArrowBack,
   Visibility,
+  PhotoCamera,
 } from "@mui/icons-material";
 import { useRouter } from "next/navigation";
 import { useAuth } from "../../contexts/AuthContext";
@@ -52,6 +54,7 @@ export default function EditTeacherPage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [editMode, setEditMode] = useState(false);
+  const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
   const [newExpertise, setNewExpertise] = useState("");
   const [newEducation, setNewEducation] = useState("");
   const [newAchievement, setNewAchievement] = useState("");
@@ -121,6 +124,38 @@ export default function EditTeacherPage() {
         },
       }));
     };
+
+  const handlePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setError("La foto debe ser JPG, PNG o WebP");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setError("La foto no debe pesar más de 5 MB");
+      return;
+    }
+
+    try {
+      setIsUploadingPhoto(true);
+      setError("");
+      setSuccess("");
+      const updatedTeacher = await teacherService.uploadPhoto(file);
+      setTeacher(updatedTeacher);
+      setSuccess("Foto actualizada");
+    } catch (uploadError) {
+      setError(
+        uploadError instanceof Error && uploadError.message
+          ? uploadError.message
+          : "No se pudo subir la foto",
+      );
+    } finally {
+      setIsUploadingPhoto(false);
+    }
+  };
 
   const handleSave = async () => {
     try {
@@ -293,6 +328,53 @@ export default function EditTeacherPage() {
             {success}
           </Alert>
         )}
+
+        {/* Foto de perfil */}
+        <Paper
+          sx={{
+            p: 3,
+            mb: 4,
+            display: "flex",
+            alignItems: "center",
+            gap: 3,
+            flexWrap: "wrap",
+          }}
+        >
+          <Avatar
+            src={teacher?.photo || undefined}
+            alt={teacher?.name || "Foto del maestro"}
+            sx={{ width: 96, height: 96 }}
+          />
+          <Box sx={{ flex: 1, minWidth: 200 }}>
+            <Typography variant="h6" sx={{ fontWeight: 600 }}>
+              Foto de perfil
+            </Typography>
+            <Typography variant="body2" color="text.secondary">
+              Es la que ven los alumnos en tu perfil. JPG, PNG o WebP, hasta 5
+              MB. De preferencia cuadrada.
+            </Typography>
+          </Box>
+          <Button
+            component="label"
+            variant="outlined"
+            startIcon={
+              isUploadingPhoto ? (
+                <CircularProgress size={18} />
+              ) : (
+                <PhotoCamera />
+              )
+            }
+            disabled={isUploadingPhoto}
+          >
+            {isUploadingPhoto ? "Subiendo..." : "Cambiar foto"}
+            <input
+              hidden
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={handlePhotoChange}
+            />
+          </Button>
+        </Paper>
 
         <Box display="flex" flexDirection={{ xs: "column", md: "row" }} gap={4}>
           {/* Información Básica */}

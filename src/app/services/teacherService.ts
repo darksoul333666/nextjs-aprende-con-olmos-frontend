@@ -65,11 +65,28 @@ class TeacherService {
 
   // Actualizar perfil del maestro (solo maestros) - PUT /api/teachers/me
   async updateTeacher(data: UpdateTeacherRequest): Promise<Teacher> {
-    const response = await apiService.put<Teacher>("/teachers/me", data);
-    if (!response.data) {
+    const response = await apiService.put<{ teacher: Teacher }>(
+      "/teachers/me",
+      data,
+    );
+    if (!response.data?.teacher) {
       throw new Error("No se pudo actualizar el perfil del maestro");
     }
-    return response.data;
+    return response.data.teacher;
+  }
+
+  // Subir la foto de perfil del maestro - POST /api/teachers/me/photo
+  async uploadPhoto(photo: File): Promise<Teacher> {
+    const formData = new FormData();
+    formData.append("photo", photo);
+    const response = await apiService.post<{ teacher: Teacher }>(
+      "/teachers/me/photo",
+      formData,
+    );
+    if (!response.data?.teacher) {
+      throw new Error(response.message || "No se pudo subir la foto");
+    }
+    return response.data.teacher;
   }
 
   // Obtener estadísticas del maestro autenticado - GET /api/teachers/stats
