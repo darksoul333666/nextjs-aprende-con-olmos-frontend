@@ -50,6 +50,7 @@ import {
   Headphones,
 } from "@mui/icons-material";
 import { VideoPlayer } from "../VideoPlayer/components/VideoPlayer";
+import { LessonComments } from "../LessonComments/LessonComments";
 import {
   Course,
   CourseResource,
@@ -837,6 +838,9 @@ export const CoursePlayer: React.FC<CoursePlayerProps> = ({
             display: "flex",
             flexDirection: "column",
             minWidth: 0,
+            // En escritorio el reproductor ocupa la pantalla: la columna tiene
+            // su propio scroll para llegar a los comentarios de la lección
+            overflowY: { xs: "visible", md: "auto" },
           }}
         >
           {/* Video Player */}
@@ -943,6 +947,14 @@ export const CoursePlayer: React.FC<CoursePlayerProps> = ({
               </Button>
             </Box>
           </Paper>
+
+          {!isPreviewMode && currentVideo && (
+            <LessonComments
+              courseId={course._id}
+              videoId={currentVideo._id}
+              lessonTitle={currentVideo.title}
+            />
+          )}
         </Box>
 
         {/* Course Content Sidebar */}

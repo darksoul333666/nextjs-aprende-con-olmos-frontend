@@ -25,7 +25,11 @@ class ApiService {
       : ({ success: response.ok } as ApiResponse<T>);
 
     if (!response.ok) {
-      throw new Error(data.message || data.error || "Error en la petición");
+      const error = new Error(
+        data.message || data.error || "Error en la petición",
+      ) as Error & { status?: number };
+      error.status = response.status;
+      throw error;
     }
 
     return data;

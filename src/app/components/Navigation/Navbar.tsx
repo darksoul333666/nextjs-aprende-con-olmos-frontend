@@ -36,6 +36,7 @@ import {
   Insights,
   ManageAccounts,
   LibraryBooks,
+  Forum,
 } from "@mui/icons-material";
 import { useRouter } from "next/navigation";
 import { useAuth } from "../../contexts/AuthContext";
@@ -121,6 +122,12 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage = "home" }) => {
       path: "/teacher/edit",
       icon: <Person />,
       pageKey: "teacher-edit",
+    },
+    {
+      label: "Comentarios",
+      path: "/teacher/comments",
+      icon: <Forum />,
+      pageKey: "teacher-comments",
     },
     {
       label: "Tickets",
@@ -247,9 +254,15 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage = "home" }) => {
         </Box>
 
         {isAuthenticated && !isMobile && (
-          <Box display="flex" gap={1} sx={{ mr: 2, flexWrap: "wrap" }}>
+          <Box display="flex" gap={1} sx={{ mr: 2, flexShrink: 0 }}>
             {navItems
-              .filter((item) => item.pageKey !== "tickets" && item.pageKey !== "teacher-tickets")
+              // Tickets y Mi Perfil del maestro van en el menú del avatar para que la barra quepa
+              .filter(
+                (item) =>
+                  item.pageKey !== "tickets" &&
+                  item.pageKey !== "teacher-tickets" &&
+                  item.pageKey !== "teacher-edit",
+              )
               .map(renderNavButton)}
           </Box>
         )}
@@ -302,6 +315,15 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage = "home" }) => {
             </Typography>
           </Box>
           <Divider />
+          {user?.role === "maestro" && (
+            <MenuItem
+              selected={currentPage === "teacher-edit"}
+              onClick={() => handleNavigation("/teacher/edit")}
+            >
+              <Person sx={{ mr: 2 }} />
+              Mi Perfil
+            </MenuItem>
+          )}
           {user?.role !== "admin" && (
           <MenuItem
             selected={

@@ -31,6 +31,8 @@ export default function CoursePage() {
 
   // Detectar si está en modo preview
   const isPreviewMode = searchParams.get("preview") === "true";
+  // Enlace directo a una lección (p. ej. desde el correo de aviso de un comentario)
+  const requestedVideoId = searchParams.get("video") || undefined;
 
   const getEntityId = useCallback((value: unknown) => {
     if (!value) {
@@ -162,13 +164,15 @@ export default function CoursePage() {
           try {
             const progress = await progressService.getCourseProgress(courseId);
             const courseWithProgress = applyProgressToCourse(courseData, progress);
-            setInitialVideoId(getResumeVideoId(courseWithProgress, progress));
+            setInitialVideoId(
+              requestedVideoId || getResumeVideoId(courseWithProgress, progress),
+            );
             setCourse(courseWithProgress);
             return;
           } catch {}
         }
 
-        setInitialVideoId(getResumeVideoId(courseData));
+        setInitialVideoId(requestedVideoId || getResumeVideoId(courseData));
         setCourse(courseData);
       } catch {
         setError("No se pudo cargar el curso");
@@ -186,6 +190,7 @@ export default function CoursePage() {
     getResumeVideoId,
     isAuthenticated,
     isPreviewMode,
+    requestedVideoId,
   ]);
 
   const handleVideoComplete = async (videoId: string) => {
