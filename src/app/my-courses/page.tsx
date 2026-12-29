@@ -25,6 +25,7 @@ import {
   Book,
 } from "@mui/icons-material";
 import { Navbar } from "../components/Navigation/Navbar";
+import { CertificateButton } from "../components/CertificateButton/CertificateButton";
 import { courseService, Course } from "../services/courseService";
 import { progressService, CourseProgress } from "../services/progressService";
 import { useAuth } from "../contexts/AuthContext";
@@ -413,7 +414,16 @@ export default function MyCoursesPage() {
                           </Box>
                         </CardContent>
 
-                        <CardActions sx={{ p: 2, pt: 0 }}>
+                        <CardActions
+                          sx={{
+                            p: 2,
+                            pt: 0,
+                            gap: 1,
+                            flexDirection: { xs: "column", sm: "row" },
+                            alignItems: "stretch",
+                            "& > :not(style) ~ :not(style)": { ml: 0 },
+                          }}
+                        >
                           <Button
                             variant="contained"
                             startIcon={
@@ -424,6 +434,15 @@ export default function MyCoursesPage() {
                           >
                             {isCompleted ? "Repasar Curso" : "Continuar"}
                           </Button>
+                          {isCompleted && course._id && (
+                            <Box sx={{ flex: 1 }}>
+                              <CertificateButton
+                                courseId={course._id}
+                                defaultName={user?.name ?? ""}
+                                fullWidth
+                              />
+                            </Box>
+                          )}
                         </CardActions>
                       </Box>
                     </Box>
