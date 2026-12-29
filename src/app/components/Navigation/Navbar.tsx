@@ -33,6 +33,9 @@ import {
   People,
   Menu as MenuIcon,
   Close,
+  Insights,
+  ManageAccounts,
+  LibraryBooks,
 } from "@mui/icons-material";
 import { useRouter } from "next/navigation";
 import { useAuth } from "../../contexts/AuthContext";
@@ -155,8 +158,35 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage = "home" }) => {
     },
   ];
 
+  const adminNavItems: NavItem[] = [
+    { label: "Reportes", path: "/admin", icon: <Insights />, pageKey: "admin" },
+    {
+      label: "Usuarios",
+      path: "/admin/users",
+      icon: <ManageAccounts />,
+      pageKey: "admin-users",
+    },
+    {
+      label: "Cursos",
+      path: "/admin/courses",
+      icon: <LibraryBooks />,
+      pageKey: "admin-courses",
+    },
+  ];
+
   const navItems =
-    user?.role === "maestro" ? teacherNavItems : studentNavItems;
+    user?.role === "admin"
+      ? adminNavItems
+      : user?.role === "maestro"
+        ? teacherNavItems
+        : studentNavItems;
+
+  const roleLabel =
+    user?.role === "admin"
+      ? "Administrador"
+      : user?.role === "maestro"
+        ? "Maestro"
+        : "Estudiante";
 
   const renderNavButton = (item: NavItem) => (
     <Button
@@ -268,10 +298,11 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage = "home" }) => {
               {user?.email}
             </Typography>
             <Typography variant="caption" color="text.secondary">
-              {user?.role === "maestro" ? "Maestro" : "Estudiante"}
+              {roleLabel}
             </Typography>
           </Box>
           <Divider />
+          {user?.role !== "admin" && (
           <MenuItem
             selected={
               user?.role === "maestro"
@@ -287,7 +318,8 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage = "home" }) => {
             <ContactSupport sx={{ mr: 2 }} />
             {user?.role === "maestro" ? "Tickets" : "Soporte"}
           </MenuItem>
-          <Divider />
+          )}
+          {user?.role !== "admin" && <Divider />}
           <MenuItem onClick={handleLogout}>
             <ExitToApp sx={{ mr: 2 }} />
             Cerrar Sesión

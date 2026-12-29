@@ -3,7 +3,7 @@ import { apiService } from "./api";
 export interface User {
   _id: string;
   email: string;
-  role: "estudiante" | "maestro";
+  role: "estudiante" | "maestro" | "admin";
   name?: string;
   scholarship?: {
     _id?: string;

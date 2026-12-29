@@ -480,12 +480,20 @@ export default function TeacherCoursesPage() {
                             zIndex: 1,
                           }}
                         >
-                          <Chip
-                            label="Publicado"
-                            color="success"
-                            size="small"
-                            icon={<Visibility />}
-                          />
+                          {course.moderationStatus === "rejected" ? (
+                            <Chip
+                              label="Despublicado por el admin"
+                              color="error"
+                              size="small"
+                            />
+                          ) : (
+                            <Chip
+                              label="Publicado"
+                              color="success"
+                              size="small"
+                              icon={<Visibility />}
+                            />
+                          )}
                         </Box>
 
                         {/* Imagen del Curso */}
@@ -532,6 +540,15 @@ export default function TeacherCoursesPage() {
                         </Box>
 
                         <CardContent sx={{ flexGrow: 1 }}>
+                          {course.moderationStatus === "rejected" && (
+                            <Alert severity="error" sx={{ mb: 2 }}>
+                              El administrador despublicó este curso
+                              {course.moderationReason
+                                ? `: ${course.moderationReason}`
+                                : "."}{" "}
+                              Contáctalo para volver a publicarlo.
+                            </Alert>
+                          )}
                           <Typography variant="h6" component="h3" gutterBottom>
                             {course.title}
                           </Typography>
