@@ -10,7 +10,11 @@ export type NotificationType =
   | "ticket_status"
   | "course_moderation"
   | "course_deleted"
-  | "certificate_issued";
+  | "certificate_issued"
+  | "live_session_scheduled"
+  | "live_session_updated"
+  | "live_session_cancelled"
+  | "live_session_reminder";
 
 export interface AppNotification {
   _id: string;

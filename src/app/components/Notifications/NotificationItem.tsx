@@ -9,6 +9,8 @@ import {
   PersonAdd,
   School,
   ShoppingBag,
+  Videocam,
+  VideocamOff,
   WorkspacePremium,
 } from "@mui/icons-material";
 import {
@@ -27,6 +29,10 @@ const typeIcons: Record<NotificationType, React.ReactElement> = {
   course_moderation: <Gavel fontSize="small" />,
   course_deleted: <Gavel fontSize="small" />,
   certificate_issued: <WorkspacePremium fontSize="small" />,
+  live_session_scheduled: <Videocam fontSize="small" />,
+  live_session_updated: <Videocam fontSize="small" />,
+  live_session_cancelled: <VideocamOff fontSize="small" />,
+  live_session_reminder: <Videocam fontSize="small" />,
 };
 
 export const formatNotificationDate = (value: string) => {

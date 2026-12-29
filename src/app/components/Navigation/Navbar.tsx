@@ -30,6 +30,7 @@ import {
   Login,
   ShoppingCart,
   LocalOffer,
+  Videocam,
   People,
   Menu as MenuIcon,
   Close,
@@ -59,8 +60,11 @@ interface NavItem {
 export const Navbar: React.FC<NavbarProps> = ({ currentPage = "home" }) => {
   const router = useRouter();
   const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down("md"));
   const { user, logout, isAuthenticated } = useAuth();
+  // La barra del maestro tiene más secciones: usa el menú lateral hasta pantallas grandes
+  const isMobile = useMediaQuery(
+    theme.breakpoints.down(user?.role === "maestro" ? "lg" : "md"),
+  );
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [cartDrawerOpen, setCartDrawerOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -125,6 +129,12 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage = "home" }) => {
       pageKey: "teacher-edit",
     },
     {
+      label: "En vivo",
+      path: "/teacher/live",
+      icon: <Videocam />,
+      pageKey: "teacher-live",
+    },
+    {
       label: "Comentarios",
       path: "/teacher/comments",
       icon: <Forum />,
@@ -151,6 +161,12 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage = "home" }) => {
       path: "/my-courses",
       icon: <School />,
       pageKey: "my-courses",
+    },
+    {
+      label: "Clases en vivo",
+      path: "/live-classes",
+      icon: <Videocam />,
+      pageKey: "live-classes",
     },
     {
       label: "Mis Compras",
