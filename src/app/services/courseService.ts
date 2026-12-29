@@ -12,6 +12,8 @@ export interface Video {
   progress?: number;
   isCompleted?: boolean;
   isLocked?: boolean;
+  // Videos en Bunny Stream: mientras se procesan no traen URL
+  streamStatus?: "processing" | "ready" | "failed";
 }
 
 export type CourseResourceType =
@@ -291,6 +293,7 @@ class CourseService {
       progress: (video.progress as number) || 0,
       isCompleted: (video.isCompleted as boolean) || false,
       isLocked: (video.isLocked as boolean) || false,
+      streamStatus: video.streamStatus as Video["streamStatus"],
     };
   }
 

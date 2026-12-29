@@ -205,6 +205,11 @@ export default function EditCoursePage() {
     });
   }, []);
 
+  const hasProcessingVideo = (course: { sections?: { videos?: { streamStatus?: string }[] }[] }) =>
+    (course.sections || []).some((section) =>
+      (section.videos || []).some((video) => video.streamStatus === "processing"),
+    );
+
   const refreshCourse = useCallback(async () => {
     const refreshedCourse = await courseService.getCourse(courseId);
     if (refreshedCourse) {
@@ -1004,7 +1009,11 @@ export default function EditCoursePage() {
 
       const refreshedCourse = await refreshCourse();
       if (refreshedCourse) {
-        setSuccess("Video subido y guardado correctamente");
+        setSuccess(
+          hasProcessingVideo(refreshedCourse)
+            ? "Video subido y guardado correctamente. Bunny lo está procesando: en unos minutos estará disponible para los alumnos"
+            : "Video subido y guardado correctamente",
+        );
       } else {
         setError("Video subido, pero no se pudo refrescar el curso");
       }
@@ -1181,7 +1190,11 @@ export default function EditCoursePage() {
 
       const refreshedCourse = await refreshCourse();
       if (refreshedCourse) {
-        setSuccess("Video reemplazado correctamente");
+        setSuccess(
+          hasProcessingVideo(refreshedCourse)
+            ? "Video reemplazado correctamente. Bunny lo está procesando: en unos minutos estará disponible para los alumnos"
+            : "Video reemplazado correctamente",
+        );
       } else {
         setError("Video reemplazado, pero no se pudo refrescar el curso");
       }
@@ -1705,6 +1718,22 @@ export default function EditCoursePage() {
                                         <Typography variant="caption">
                                           {formatDuration(video.duration || 0)}
                                         </Typography>
+                                        {video.streamStatus === "processing" && (
+                                          <Chip
+                                            size="small"
+                                            color="info"
+                                            label="Procesando"
+                                            title="Bunny está preparando las distintas calidades del video. Recarga la página en unos minutos."
+                                          />
+                                        )}
+                                        {video.streamStatus === "failed" && (
+                                          <Chip
+                                            size="small"
+                                            color="error"
+                                            label="Error al procesar"
+                                            title="Bunny no pudo procesar este archivo. Reemplaza el video para intentarlo de nuevo."
+                                          />
+                                        )}
                                         {video.description && (
                                           <Typography
                                             variant="caption"

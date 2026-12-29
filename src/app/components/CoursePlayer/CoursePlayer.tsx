@@ -884,8 +884,17 @@ export const CoursePlayer: React.FC<CoursePlayerProps> = ({
                   borderRadius: 1,
                 }}
               >
-                <Typography variant="h6" color="text.secondary">
-                  No hay video seleccionado
+                <Typography
+                  variant="h6"
+                  color="text.secondary"
+                  textAlign="center"
+                  sx={{ px: 2 }}
+                >
+                  {currentVideo?.streamStatus === "processing"
+                    ? "Este video se está procesando. Estará disponible en unos minutos."
+                    : currentVideo?.streamStatus === "failed"
+                      ? "Este video no está disponible por ahora. Avísale al maestro del curso."
+                      : "No hay video seleccionado"}
                 </Typography>
               </Box>
             )}
