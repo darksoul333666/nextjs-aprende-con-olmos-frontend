@@ -225,7 +225,7 @@ export default function LoginPage() {
           {/* Enlaces adicionales */}
           {isLoginMode && (
             <Box sx={{ mt: 3 }}>
-              <Link href="#" variant="body2" sx={{ cursor: "pointer" }}>
+              <Link href="/forgot-password" variant="body2">
                 ¿Olvidaste tu contraseña?
               </Link>
             </Box>
