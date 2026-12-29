@@ -14,7 +14,12 @@ export interface Video {
   isLocked?: boolean;
 }
 
-export type CourseResourceType = "powerpoint" | "docx" | "pdf" | "image";
+export type CourseResourceType =
+  | "powerpoint"
+  | "docx"
+  | "pdf"
+  | "image"
+  | "audio";
 
 export interface CourseResource {
   _id: string;
@@ -214,6 +219,14 @@ class CourseService {
     ).toLowerCase();
     const mimeType = String(resource.mimeType || resource.mimetype || "").toLowerCase();
     const fileName = String(resource.fileName || resource.name || "").toLowerCase();
+
+    if (
+      rawType === "audio" ||
+      mimeType.startsWith("audio/") ||
+      /\.(mp3|m4a|aac|wav|ogg|oga|flac)$/.test(fileName)
+    ) {
+      return "audio";
+    }
 
     if (
       rawType.includes("powerpoint") ||

@@ -48,6 +48,7 @@ import {
   DragIndicator,
   VideoLibrary,
   Description,
+  Headphones,
   Settings,
   UploadFile,
   PictureAsPdf,
@@ -291,6 +292,13 @@ export default function EditCoursePage() {
       return "image";
     }
 
+    if (
+      mimeType.startsWith("audio/") ||
+      /\.(mp3|m4a|aac|wav|ogg|oga|flac)$/.test(fileName)
+    ) {
+      return "audio";
+    }
+
     return null;
   };
 
@@ -300,6 +308,7 @@ export default function EditCoursePage() {
       docx: "Documento",
       pdf: "PDF",
       image: "Imagen",
+      audio: "Audio",
     };
 
     return labels[type];
@@ -315,6 +324,8 @@ export default function EditCoursePage() {
         return <PictureAsPdf color="error" fontSize="small" />;
       case "image":
         return <Image color="success" fontSize="small" />;
+      case "audio":
+        return <Headphones color="secondary" fontSize="small" />;
       default:
         return <Description color="action" fontSize="small" />;
     }
@@ -411,7 +422,7 @@ export default function EditCoursePage() {
     const detectedType = getResourceTypeFromFile(file);
     if (!detectedType) {
       setError(
-        "Selecciona un archivo PDF, PowerPoint, Word o imagen válido.",
+        "Selecciona un archivo PDF, PowerPoint, Word, imagen o audio válido.",
       );
       return;
     }
@@ -2926,13 +2937,14 @@ export default function EditCoursePage() {
                 : "Selecciona o arrastra tu recurso aquí"}
             </Typography>
             <Typography variant="body2" color="text.secondary">
-              PDF, PowerPoint, Word o imágenes.
+              PDF, PowerPoint, Word, imágenes o audio (MP3, M4A, WAV, OGG,
+              FLAC).
             </Typography>
             <input
               ref={resourceFileInputRef}
               hidden
               type="file"
-              accept=".ppt,.pptx,.doc,.docx,.pdf,image/*,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation"
+              accept=".ppt,.pptx,.doc,.docx,.pdf,.mp3,.m4a,.aac,.wav,.ogg,.oga,.flac,image/*,audio/*,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation"
               onChange={(e) =>
                 handleResourceFileChange(e.target.files?.[0] ?? null)
               }
@@ -2968,6 +2980,7 @@ export default function EditCoursePage() {
             <MenuItem value="docx">Documento Word</MenuItem>
             <MenuItem value="pdf">PDF</MenuItem>
             <MenuItem value="image">Imagen</MenuItem>
+            <MenuItem value="audio">Audio</MenuItem>
           </TextField>
           <TextField
             fullWidth
