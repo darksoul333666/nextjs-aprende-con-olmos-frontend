@@ -18,7 +18,24 @@ class ApiService {
     };
   }
 
+  // Si el backend ya no reconoce la sesión guardada (cuenta borrada o desactivada,
+  // token vencido), se cierra y se manda al login en vez de dejar la app a medias.
+  private handleExpiredSession(response: Response) {
+    if (response.status !== 401 || typeof window === "undefined") return;
+    if (!localStorage.getItem("token")) return;
+    // Los 401 de /auth (contraseña incorrecta, etc.) no son una sesión vencida
+    if (new URL(response.url).pathname.includes("/auth/")) return;
+
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    if (window.location.pathname !== "/login") {
+      const back = window.location.pathname + window.location.search;
+      window.location.href = `/login?redirect=${encodeURIComponent(back)}`;
+    }
+  }
+
   private async handleResponse<T>(response: Response): Promise<ApiResponse<T>> {
+    this.handleExpiredSession(response);
     const text = await response.text();
     const data = text
       ? (JSON.parse(text) as ApiResponse<T>)
