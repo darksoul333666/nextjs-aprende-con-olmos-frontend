@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import {
   Container,
   Typography,
@@ -30,6 +30,8 @@ import { StudentStats } from "../StudentStats";
 import { CourseCard } from "../CourseCard/CourseCard";
 import { Course } from "../../services/courseService";
 import { useRouter } from "next/navigation";
+import { teacherService } from "../../services/teacherService";
+import { formatDuration } from "../../utils/duration";
 
 interface HomeStudentsProps {
   availableCourses: Course[];
@@ -44,6 +46,23 @@ export const HomeStudents: React.FC<HomeStudentsProps> = ({
   isLoading,
   isAuthenticated,
 }) => {
+  const [teacherIntro, setTeacherIntro] = useState(
+    "Aprende matemáticas paso a paso con cursos en video.",
+  );
+
+  useEffect(() => {
+    teacherService
+      .getTeacher()
+      .then((teacher) => {
+        if (!teacher?.name) return;
+        setTeacherIntro(
+          teacher.title
+            ? `Aprende con ${teacher.name}, ${teacher.title}.`
+            : `Aprende con ${teacher.name}.`,
+        );
+      })
+      .catch(() => undefined);
+  }, []);
   const router = useRouter();
 
   // Filtrar cursos disponibles para excluir los ya comprados
@@ -52,17 +71,6 @@ export const HomeStudents: React.FC<HomeStudentsProps> = ({
     (course) => !purchasedCourseIds.includes(course._id),
   );
 
-  const formatDuration = (seconds: number | undefined): string => {
-    if (!seconds || isNaN(seconds) || seconds <= 0) {
-      return "0m";
-    }
-    const hours = Math.floor(seconds / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
-    if (hours > 0) {
-      return `${hours}h ${minutes}m`;
-    }
-    return `${minutes}m`;
-  };
 
   const handleCourseClick = (courseId: string) => {
     router.push(`/course/${courseId}`);
@@ -121,8 +129,7 @@ export const HomeStudents: React.FC<HomeStudentsProps> = ({
                 Matemáticas
               </Typography>
               <Typography variant="h5" paragraph sx={{ opacity: 0.9 }}>
-                Aprende con el Prof. Carlos Olmos, experto en educación
-                matemática con más de 15 años de experiencia.
+                {teacherIntro}
               </Typography>
               <Box display="flex" gap={2} flexWrap="wrap">
                 <Button

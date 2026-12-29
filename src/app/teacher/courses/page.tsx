@@ -52,6 +52,7 @@ import {
 } from "../../services/courseService";
 import { Navbar } from "../../components/Navigation/Navbar";
 import { DeleteCourseDialog } from "../../components/DeleteCourseDialog/DeleteCourseDialog";
+import { formatDuration } from "../../utils/duration";
 
 export default function TeacherCoursesPage() {
   const router = useRouter();
@@ -226,14 +227,6 @@ export default function TeacherCoursesPage() {
     fetchCourses();
   };
 
-  const formatDuration = (seconds: number): string => {
-    const hours = Math.floor(seconds / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
-    if (hours > 0) {
-      return `${hours}h ${minutes}m`;
-    }
-    return `${minutes}m`;
-  };
 
   const handlePreviewCourse = (courseId: string) => {
     // Navegar a la vista de preview del curso

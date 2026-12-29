@@ -31,6 +31,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { stripeService } from "../services/stripeService";
 import { getActiveScholarshipDiscount } from "../utils/pricing";
 import { useRouter } from "next/navigation";
+import { CURRENCY_CODE } from "../utils/currency";
 
 export default function CartPage() {
   const { cart, isLoading, removeFromCart, clearCart } = useCart();
@@ -253,7 +254,7 @@ export default function CartPage() {
                           color="primary"
                           fontWeight="bold"
                         >
-                          ${item.price.toFixed(2)} USD
+                          ${item.price.toFixed(2)} {CURRENCY_CODE}
                         </Typography>
                         <IconButton
                           color="error"
@@ -302,7 +303,7 @@ export default function CartPage() {
                     {cart.itemCount === 1 ? "curso" : "cursos"})
                   </Typography>
                   <Typography variant="body1">
-                    ${cart.totalAmount.toFixed(2)} USD
+                    ${cart.totalAmount.toFixed(2)} {CURRENCY_CODE}
                   </Typography>
                 </Box>
 
@@ -326,7 +327,7 @@ export default function CartPage() {
                     color="primary"
                     sx={{ fontWeight: 600 }}
                   >
-                    ${cart.totalAmount.toFixed(2)} USD
+                    ${cart.totalAmount.toFixed(2)} {CURRENCY_CODE}
                   </Typography>
                 </Box>
 

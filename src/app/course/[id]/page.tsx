@@ -9,13 +9,17 @@ import {
   Box,
   Button,
 } from "@mui/material";
-import { Edit } from "@mui/icons-material";
+import { Edit, ShoppingCart, Payment, Lock } from "@mui/icons-material";
 import { CoursePlayer } from "../../components/CoursePlayer/CoursePlayer";
 import { courseService, Course } from "../../services/courseService";
 import { CourseProgress, progressService } from "../../services/progressService";
 import { useAuth } from "../../contexts/AuthContext";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Navbar } from "../../components/Navigation/Navbar";
+import { StripePayment } from "../../components/StripePayment/StripePayment";
+import { useCart } from "../../contexts/CartContext";
+import { getCoursePriceDisplay } from "../../utils/pricing";
+import { CURRENCY_CODE } from "../../utils/currency";
 
 export default function CoursePage() {
   const params = useParams();
@@ -28,6 +32,9 @@ export default function CoursePage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isMounted, setIsMounted] = useState(false);
+  const [paymentOpen, setPaymentOpen] = useState(false);
+  const [cartMessage, setCartMessage] = useState("");
+  const { addToCart, isInCart } = useCart();
 
   // Detectar si está en modo preview
   const isPreviewMode = searchParams.get("preview") === "true";
@@ -193,6 +200,31 @@ export default function CoursePage() {
     requestedVideoId,
   ]);
 
+  // Visitantes y alumnos que aún no compran ven la barra de compra
+  const canBuy =
+    !!course &&
+    !course.isPurchased &&
+    !isPreviewMode &&
+    (!user || user.role === "estudiante");
+  const priceDisplay = course ? getCoursePriceDisplay(course, user) : null;
+
+  const handleBuyNow = () => {
+    if (!isAuthenticated) {
+      router.push(`/login?redirect=${encodeURIComponent(`/course/${courseId}`)}`);
+      return;
+    }
+    setPaymentOpen(true);
+  };
+
+  const handleAddToCart = async () => {
+    try {
+      await addToCart(courseId);
+      setCartMessage("Curso agregado al carrito.");
+    } catch {
+      setCartMessage("No se pudo agregar al carrito. Intenta de nuevo.");
+    }
+  };
+
   const handleVideoComplete = async (videoId: string) => {
     // No guardar progreso en modo preview
     if (isPreviewMode || !isAuthenticated || !course) return;
@@ -321,6 +353,61 @@ export default function CoursePage() {
           </Box>
         )}
 
+        {canBuy && (
+          <Paper
+            square
+            elevation={0}
+            sx={{
+              px: { xs: 2, md: 3 },
+              py: 1.5,
+              display: "flex",
+              alignItems: "center",
+              gap: 2,
+              flexWrap: "wrap",
+              borderBottom: 1,
+              borderColor: "divider",
+              bgcolor: "action.hover",
+            }}
+          >
+            <Lock color="action" fontSize="small" />
+            <Typography variant="body2" sx={{ flex: 1, minWidth: 200 }}>
+              {cartMessage ||
+                "Compra el curso para ver los videos, descargar los materiales y obtener tu certificado."}
+            </Typography>
+            <Typography variant="h6" color="primary" fontWeight="bold">
+              {priceDisplay && priceDisplay.discountPercentage > 0 && (
+                <Typography
+                  component="span"
+                  variant="body2"
+                  color="text.secondary"
+                  sx={{ textDecoration: "line-through", mr: 1 }}
+                >
+                  ${priceDisplay.originalPrice.toFixed(2)}
+                </Typography>
+              )}
+              ${(priceDisplay?.finalPrice ?? course.price ?? 0).toFixed(2)}{" "}
+              {CURRENCY_CODE}
+            </Typography>
+            {isAuthenticated && (
+              <Button
+                variant="outlined"
+                startIcon={<ShoppingCart />}
+                onClick={handleAddToCart}
+                disabled={isInCart(course._id)}
+              >
+                {isInCart(course._id) ? "En el carrito" : "Agregar al carrito"}
+              </Button>
+            )}
+            <Button
+              variant="contained"
+              startIcon={<Payment />}
+              onClick={handleBuyNow}
+            >
+              Comprar
+            </Button>
+          </Paper>
+        )}
+
         <CoursePlayer
           course={course}
           isPreviewMode={isPreviewMode}
@@ -329,6 +416,23 @@ export default function CoursePage() {
           onVideoProgress={handleVideoProgress}
         />
       </Container>
+
+      {canBuy && priceDisplay && (
+        <StripePayment
+          open={paymentOpen}
+          onClose={() => setPaymentOpen(false)}
+          courseId={course._id}
+          courseTitle={course.title}
+          courseDescription={course.description}
+          courseThumbnail={course.thumbnail || "/placeholder-course.jpg"}
+          coursePrice={priceDisplay.finalPrice}
+          originalPrice={priceDisplay.originalPrice}
+          discountLabel={priceDisplay.discountLabel}
+          discountPercentage={priceDisplay.discountPercentage}
+          discountType={priceDisplay.discountType}
+          onSuccess={() => setPaymentOpen(false)}
+        />
+      )}
     </Box>
   );
 }

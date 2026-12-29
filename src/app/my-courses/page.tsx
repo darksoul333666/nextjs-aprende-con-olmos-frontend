@@ -30,6 +30,7 @@ import { courseService, Course } from "../services/courseService";
 import { progressService, CourseProgress } from "../services/progressService";
 import { useAuth } from "../contexts/AuthContext";
 import { useRouter } from "next/navigation";
+import { formatDuration } from "../utils/duration";
 
 export default function MyCoursesPage() {
   const router = useRouter();
@@ -76,14 +77,6 @@ export default function MyCoursesPage() {
     fetchUserCourses();
   }, [isAuthenticated]);
 
-  const formatDuration = (seconds: number): string => {
-    const hours = Math.floor(seconds / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
-    if (hours > 0) {
-      return `${hours}h ${minutes}m`;
-    }
-    return `${minutes}m`;
-  };
 
   const calculateProgress = (course: Course): number => {
     if (!course._id) return 0;
@@ -302,8 +295,9 @@ export default function MyCoursesPage() {
                         sx={{
                           width: { xs: "100%", md: 280 },
                           height: { xs: 200, md: 200 },
-                          background:
-                            "linear-gradient(45deg, #667eea 30%, #764ba2 90%)",
+                          background: course.thumbnail
+                            ? `center / cover no-repeat url("${course.thumbnail}")`
+                            : "linear-gradient(45deg, #667eea 30%, #764ba2 90%)",
                           display: "flex",
                           alignItems: "center",
                           justifyContent: "center",
@@ -311,7 +305,7 @@ export default function MyCoursesPage() {
                           position: "relative",
                         }}
                       >
-                        <School sx={{ fontSize: 80 }} />
+                        {!course.thumbnail && <School sx={{ fontSize: 80 }} />}
                         {isCompleted && (
                           <Chip
                             label="Completado"

@@ -30,6 +30,7 @@ import { stripeService, StripeData } from "../../services/stripeService";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "../../contexts/AuthContext";
 import { useCart } from "../../contexts/CartContext";
+import { CURRENCY_CODE } from "../../utils/currency";
 
 interface PaymentCourse {
   id?: string;
@@ -67,10 +68,12 @@ const asNumber = (value: unknown): number | undefined =>
 
 const getCourse = (purchase: unknown): PaymentCourse | undefined => {
   const purchaseRecord = asRecord(purchase);
-  const courseRecord = asRecord(purchaseRecord?.course) || purchaseRecord;
+  const courseRecord = asRecord(purchaseRecord?.course);
 
+  // Sin datos del curso solo conocemos su id (nunca usar el id de la compra)
   if (!courseRecord) {
-    return undefined;
+    const courseId = asString(purchaseRecord?.courseId);
+    return courseId ? { id: courseId } : undefined;
   }
 
   return {
@@ -239,6 +242,8 @@ function PaymentSuccessContent() {
     }
   };
 
+  const hasCourseLink = Boolean(purchase?.course?.id || purchase?.course?._id);
+
   const handleGoHome = () => {
     router.push("/");
   };
@@ -352,7 +357,7 @@ function PaymentSuccessContent() {
                         : purchase.session?.amountTotal
                           ? (purchase.session.amountTotal / 100).toFixed(2)
                           : "0.00"}{" "}
-                    USD
+                    {CURRENCY_CODE}
                   </Typography>
                   <Typography variant="body2" color="text.secondary">
                     {(purchase.itemCount || 0) > 1
@@ -372,18 +377,18 @@ function PaymentSuccessContent() {
                       "&:hover": { bgcolor: "primary.dark" },
                     }}
                   >
-                    {purchase.course?.title
-                      ? "Continuar Curso"
-                      : "Ver Mis Compras"}
+                    {hasCourseLink ? "Ir al curso" : "Ver Mis Compras"}
                   </Button>
-                  <Button
-                    variant="outlined"
-                    startIcon={<ShoppingCart />}
-                    onClick={handleViewPurchases}
-                    size="large"
-                  >
-                    Ver Mis Compras
-                  </Button>
+                  {hasCourseLink && (
+                    <Button
+                      variant="outlined"
+                      startIcon={<ShoppingCart />}
+                      onClick={handleViewPurchases}
+                      size="large"
+                    >
+                      Ver Mis Compras
+                    </Button>
+                  )}
                 </Box>
               </CardContent>
             </Card>
@@ -396,8 +401,8 @@ function PaymentSuccessContent() {
               <Box component="ul" sx={{ pl: 2, m: 0 }}>
                 <Typography component="li" variant="body2" paragraph>
                   <strong>Acceso inmediato:</strong> Ya puedes acceder al curso
-                  desde &quot;Mis Compras&quot; o haciendo clic en
-                  &quot;Continuar Curso&quot;
+                  desde &quot;Mis Compras&quot; o con el botón
+                  &quot;Ir al curso&quot;
                 </Typography>
                 <Typography component="li" variant="body2" paragraph>
                   <strong>Progreso guardado:</strong> Tu progreso se guardará

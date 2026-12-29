@@ -63,6 +63,7 @@ import {
   EvaluationQuestion,
   evaluationService,
 } from "../../services/evaluationService";
+import { formatDuration } from "../../utils/duration";
 
 interface CoursePlayerProps {
   course: Course;
@@ -188,14 +189,6 @@ export const CoursePlayer: React.FC<CoursePlayerProps> = ({
   }, [allVideos, videoProgress]);
 
   // Format duration helper
-  const formatDuration = (seconds: number): string => {
-    const hours = Math.floor(seconds / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
-    if (hours > 0) {
-      return `${hours}h ${minutes}m`;
-    }
-    return `${minutes}m`;
-  };
 
   const getResourceTypeLabel = useCallback((type: CourseResourceType) => {
     const labels: Record<CourseResourceType, string> = {

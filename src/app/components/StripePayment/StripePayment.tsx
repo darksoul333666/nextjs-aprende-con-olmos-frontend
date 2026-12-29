@@ -23,6 +23,7 @@ import {
   Error as ErrorIcon,
 } from "@mui/icons-material";
 import { stripeService, StripeConfig } from "../../services/stripeService";
+import { CURRENCY_CODE } from "../../utils/currency";
 
 interface StripePaymentProps {
   open: boolean;
@@ -187,7 +188,7 @@ export const StripePayment: React.FC<StripePaymentProps> = ({
                         color="text.secondary"
                         sx={{ textDecoration: "line-through" }}
                       >
-                        ${originalPrice.toFixed(2)} USD
+                        ${originalPrice.toFixed(2)} {CURRENCY_CODE}
                       </Typography>
                     )}
                     <Typography
@@ -195,7 +196,7 @@ export const StripePayment: React.FC<StripePaymentProps> = ({
                       color={hasDiscount ? "error" : "primary"}
                       fontWeight="bold"
                     >
-                      ${coursePrice.toFixed(2)} USD
+                      ${coursePrice.toFixed(2)} {CURRENCY_CODE}
                     </Typography>
                   </Box>
                 </Box>
@@ -256,7 +257,7 @@ export const StripePayment: React.FC<StripePaymentProps> = ({
                   Total
                 </Typography>
                 <Typography variant="h6" fontWeight="bold" color="primary">
-                  ${coursePrice.toFixed(2)} USD
+                  ${coursePrice.toFixed(2)} {CURRENCY_CODE}
                 </Typography>
               </Box>
             </Box>

@@ -33,6 +33,8 @@ import { useAuth } from "../../contexts/AuthContext";
 import { useRouter } from "next/navigation";
 import { StripePayment } from "../StripePayment/StripePayment";
 import { getCoursePriceDisplay } from "../../utils/pricing";
+import { CURRENCY_CODE } from "../../utils/currency";
+import { formatDuration } from "../../utils/duration";
 
 interface CourseCardProps {
   course: Course;
@@ -54,17 +56,6 @@ export const CourseCard: React.FC<CourseCardProps> = ({
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
   const [now, setNow] = useState(() => Date.now());
 
-  const formatDuration = (seconds: number | undefined): string => {
-    if (!seconds || isNaN(seconds) || seconds <= 0) {
-      return "0m";
-    }
-    const hours = Math.floor(seconds / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
-    if (hours > 0) {
-      return `${hours}h ${minutes}m`;
-    }
-    return `${minutes}m`;
-  };
 
   const handleCourseClick = () => {
     router.push(`/course/${course._id}`);
@@ -308,10 +299,10 @@ export const CourseCard: React.FC<CourseCardProps> = ({
                         color="text.secondary"
                         sx={{ textDecoration: "line-through" }}
                       >
-                        ${priceDisplay.originalPrice.toFixed(2)} USD
+                        ${priceDisplay.originalPrice.toFixed(2)} {CURRENCY_CODE}
                       </Typography>
                       <Typography variant="h6" color="error" fontWeight="bold">
-                        ${priceDisplay.finalPrice.toFixed(2)} USD
+                        ${priceDisplay.finalPrice.toFixed(2)} {CURRENCY_CODE}
                       </Typography>
                       <Chip
                         label={
@@ -330,7 +321,7 @@ export const CourseCard: React.FC<CourseCardProps> = ({
                     </>
                   ) : (
                     <Typography variant="h6" color="primary" fontWeight="bold">
-                      ${course.price || 0} USD
+                      ${course.price || 0} {CURRENCY_CODE}
                     </Typography>
                   )}
                 </Box>

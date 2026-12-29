@@ -45,6 +45,7 @@ import { stripeService } from "../services/stripeService";
 import { getCoursePriceDisplay } from "../utils/pricing";
 import { useRouter } from "next/navigation";
 import { useAuth } from "../contexts/AuthContext";
+import { formatDuration } from "../utils/duration";
 
 export default function CoursesPage() {
   const router = useRouter();
@@ -154,14 +155,6 @@ export default function CoursesPage() {
     setFilteredCourses(filtered);
   }, [courses, searchTerm, priceFilter, durationFilter]);
 
-  const formatDuration = (seconds: number): string => {
-    const hours = Math.floor(seconds / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
-    if (hours > 0) {
-      return `${hours}h ${minutes}m`;
-    }
-    return `${minutes}m`;
-  };
 
   const isCoursePurchased = (course: Course): boolean => {
     // Usar el campo isPurchased del backend si está disponible

@@ -77,6 +77,7 @@ import {
   evaluationService,
 } from "../../../services/evaluationService";
 import { Navbar } from "../../../components/Navigation/Navbar";
+import { formatDuration } from "../../../utils/duration";
 
 type EditableVideo = Omit<Video, "_id"> & { _id?: string };
 type EditableCourseResource = Omit<CourseResource, "_id"> & { _id?: string };
@@ -92,8 +93,8 @@ const createDefaultQuestion = (order: number): EvaluationQuestion => ({
   prompt: "",
   type: "multiple_choice",
   options: [
-    { text: "Opción 1", isCorrect: true },
-    { text: "Opción 2", isCorrect: false },
+    { text: "", isCorrect: true },
+    { text: "", isCorrect: false },
   ],
   correctAnswer: "",
   order,
@@ -668,6 +669,9 @@ export default function EditCoursePage() {
         if (options.length < 2) {
           return `La pregunta ${index + 1} necesita al menos dos opciones`;
         }
+        if (options.some((option) => !option.text.trim())) {
+          return `Escribe el texto de todas las opciones de la pregunta ${index + 1}`;
+        }
         if (!options.some((option) => option.isCorrect)) {
           return `Selecciona la respuesta correcta de la pregunta ${index + 1}`;
         }
@@ -700,7 +704,7 @@ export default function EditCoursePage() {
             question.type === "multiple_choice"
               ? (question.options || []).map((option, optionIndex) => ({
                   ...option,
-                  text: option.text.trim() || `Opción ${optionIndex + 1}`,
+                  text: option.text.trim(),
                 }))
               : [];
           const correctOption = options.find((option) => option.isCorrect);
@@ -1265,14 +1269,6 @@ export default function EditCoursePage() {
     }
   };
 
-  const formatDuration = (seconds: number): string => {
-    const hours = Math.floor(seconds / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
-    if (hours > 0) {
-      return `${hours}h ${minutes}m`;
-    }
-    return `${minutes}m`;
-  };
 
   const steps = [
     {
@@ -2477,6 +2473,8 @@ export default function EditCoursePage() {
                   <TextField
                     fullWidth
                     label="Texto de la pregunta"
+                    placeholder="Ej. ¿Cuánto es 1/2 + 1/4?"
+                    slotProps={{ inputLabel: { shrink: true } }}
                     value={question.prompt}
                     onChange={(event) =>
                       handleQuestionChange(questionIndex, {
@@ -2527,6 +2525,8 @@ export default function EditCoursePage() {
                           <TextField
                             fullWidth
                             label={`Opción ${optionIndex + 1}`}
+                            placeholder="Escribe la respuesta"
+                            slotProps={{ inputLabel: { shrink: true } }}
                             value={option.text}
                             onChange={(event) =>
                               handleOptionChange(

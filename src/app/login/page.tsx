@@ -19,6 +19,15 @@ import { useAuth } from "../contexts/AuthContext";
 import { useRouter } from "next/navigation";
 import { AppVersionLabel } from "../components/AppVersionLabel/AppVersionLabel";
 
+// Después de entrar, regresar a la página interna desde donde se pidió iniciar sesión
+const getRedirectPath = (): string => {
+  if (typeof window === "undefined") return "/";
+  const target = new URLSearchParams(window.location.search).get("redirect");
+  return target && target.startsWith("/") && !target.startsWith("//")
+    ? target
+    : "/";
+};
+
 export default function LoginPage() {
   const router = useRouter();
   const { login, loginWithGoogle, register, isLoading } = useAuth();
@@ -57,7 +66,7 @@ export default function LoginPage() {
         // La API asigna automáticamente el rol (el primer usuario será maestro)
         await register(formData.email, formData.password);
       }
-      router.push("/");
+      router.push(getRedirectPath());
     } catch (error) {
       setError(error instanceof Error ? error.message : "Ocurrió un error");
     }
@@ -83,7 +92,7 @@ export default function LoginPage() {
 
     try {
       await loginWithGoogle(credentialResponse.credential);
-      router.push("/");
+      router.push(getRedirectPath());
     } catch (error) {
       setError(error instanceof Error ? error.message : "Ocurrió un error");
     }

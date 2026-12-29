@@ -243,7 +243,7 @@ export const adminService = {
 export const formatMoney = (amount: number) =>
   new Intl.NumberFormat("es-MX", {
     style: "currency",
-    currency: process.env.NEXT_PUBLIC_CURRENCY?.toUpperCase() || "USD",
+    currency: process.env.NEXT_PUBLIC_CURRENCY?.toUpperCase() || "MXN",
   }).format(amount || 0);
 
 export const roleLabels: Record<UserRole, string> = {

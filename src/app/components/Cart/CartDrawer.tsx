@@ -29,6 +29,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import { useRouter } from "next/navigation";
 import { stripeService } from "../../services/stripeService";
 import { getActiveScholarshipDiscount } from "../../utils/pricing";
+import { CURRENCY_CODE } from "../../utils/currency";
 
 interface CartDrawerProps {
   open: boolean;
@@ -171,7 +172,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ open, onClose }) => {
                       }
                       secondary={
                         <Typography variant="body2" color="text.secondary">
-                          ${item.price.toFixed(2)} USD
+                          ${item.price.toFixed(2)} {CURRENCY_CODE}
                         </Typography>
                       }
                     />
@@ -212,7 +213,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ open, onClose }) => {
                   {cart.itemCount === 1 ? "curso" : "cursos"})
                 </Typography>
                 <Typography variant="h6" color="primary" fontWeight="bold">
-                  ${cart.totalAmount.toFixed(2)} USD
+                  ${cart.totalAmount.toFixed(2)} {CURRENCY_CODE}
                 </Typography>
               </Box>
             </Box>

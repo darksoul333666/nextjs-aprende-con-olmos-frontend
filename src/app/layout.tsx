@@ -23,7 +23,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Aprende con Olmos - Plataforma de E-Learning",
   description:
-    "Plataforma de aprendizaje de matemáticas con el Prof. Carlos Olmos",
+    "Plataforma de aprendizaje de matemáticas con cursos en video",
 };
 
 export default function RootLayout({
