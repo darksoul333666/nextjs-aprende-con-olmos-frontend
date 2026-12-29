@@ -882,16 +882,16 @@ export default function EditCoursePage() {
 
       if (!course) return;
 
-      const publishedCourse =
-        await courseService.toggleCourseVisibility(courseId);
-      if (publishedCourse) {
-        setCourse(publishedCourse);
-        setSuccess("Curso publicado exitosamente");
-      } else {
-        setError("Error al publicar el curso");
-      }
-    } catch {
-      setError("Error al publicar el curso");
+      await courseService.publishCourseDraft(courseId);
+      const refreshedCourse = await courseService.getCourse(courseId);
+      if (refreshedCourse) setCourse(refreshedCourse);
+      setSuccess("Curso publicado exitosamente");
+    } catch (publishError) {
+      setError(
+        publishError instanceof Error && publishError.message
+          ? publishError.message
+          : "Error al publicar el curso",
+      );
     } finally {
       setIsSaving(false);
     }
@@ -2125,9 +2125,25 @@ export default function EditCoursePage() {
                         Estado del Curso
                       </Typography>
                       <Chip
-                        label={course.isVisible ? "Publicado" : "Borrador"}
-                        color={course.isVisible ? "success" : "default"}
-                        icon={course.isVisible ? <Visibility /> : <Drafts />}
+                        label={
+                          course.status === "draft"
+                            ? "Borrador"
+                            : course.isVisible
+                              ? "Publicado"
+                              : "Oculto"
+                        }
+                        color={
+                          course.status !== "draft" && course.isVisible
+                            ? "success"
+                            : "default"
+                        }
+                        icon={
+                          course.status !== "draft" && course.isVisible ? (
+                            <Visibility />
+                          ) : (
+                            <Drafts />
+                          )
+                        }
                       />
                     </Box>
 
@@ -2136,13 +2152,15 @@ export default function EditCoursePage() {
                       color="text.secondary"
                       paragraph
                     >
-                      {course.isVisible
-                        ? "Tu curso está visible para todos los estudiantes y puede ser comprado."
-                        : "Tu curso está en modo borrador y solo tú puedes verlo."}
+                      {course.status === "draft"
+                        ? "Tu curso está en modo borrador y solo tú puedes verlo. Publícalo cuando tenga al menos un video."
+                        : course.isVisible
+                          ? "Tu curso está visible para todos los estudiantes y puede ser comprado."
+                          : "Tu curso está oculto: los alumnos no lo ven en el catálogo."}
                     </Typography>
 
                     <Box sx={{ display: "flex", gap: 2, flexWrap: "wrap" }}>
-                      {!course.isVisible ? (
+                      {course.status === "draft" ? (
                         <Button
                           variant="contained"
                           startIcon={<Publish />}
@@ -2158,14 +2176,18 @@ export default function EditCoursePage() {
                       ) : (
                         <Button
                           variant="outlined"
-                          startIcon={<VisibilityOff />}
+                          startIcon={
+                            course.isVisible ? <VisibilityOff /> : <Visibility />
+                          }
                           onClick={handleToggleVisibility}
                           disabled={isSaving}
                         >
                           {isSaving ? (
                             <CircularProgress size={20} />
-                          ) : (
+                          ) : course.isVisible ? (
                             "Ocultar Curso"
+                          ) : (
+                            "Mostrar Curso"
                           )}
                         </Button>
                       )}

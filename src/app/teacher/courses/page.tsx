@@ -800,7 +800,7 @@ export default function TeacherCoursesPage() {
                             variant="contained"
                             size="small"
                             onClick={() =>
-                              router.push(`/teacher/courses/edit/${draft.id}`)
+                              router.push(`/courses/edit/${draft.id}`)
                             }
                             sx={{ flex: 1 }}
                           >
@@ -811,7 +811,7 @@ export default function TeacherCoursesPage() {
                             size="small"
                             startIcon={<Edit />}
                             onClick={() =>
-                              router.push(`/teacher/courses/edit/${draft.id}`)
+                              router.push(`/courses/edit/${draft.id}`)
                             }
                             sx={{ flex: 1 }}
                           >

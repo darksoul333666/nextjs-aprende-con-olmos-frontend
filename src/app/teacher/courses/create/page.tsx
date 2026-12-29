@@ -62,7 +62,7 @@ export default function CreateCoursePage() {
       if (createdDraft) {
         setSuccess("Borrador del curso creado exitosamente!");
         setTimeout(() => {
-          router.push(`/teacher/courses/edit/${createdDraft.id}`);
+          router.push(`/courses/edit/${createdDraft.id}`);
         }, 2000);
       } else {
         setError("Error al crear el borrador del curso");

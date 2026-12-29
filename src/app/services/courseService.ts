@@ -65,6 +65,7 @@ export interface Course {
   evaluations?: CourseEvaluation[];
   price: number;
   isVisible: boolean;
+  status?: "draft" | "published";
   isPurchased?: boolean;
   activePromotion?: CourseActivePromotion;
 }
@@ -113,7 +114,7 @@ export interface CreateDraftRequest {
 
 export interface CompleteCourseRequest {
   thumbnail?: string;
-  sections: CourseSectionInput[];
+  sections?: CourseSectionInput[];
 }
 
 export interface UploadCourseVideoRequest {
@@ -455,6 +456,7 @@ class CourseService {
           evaluations: (courseData.evaluations as CourseEvaluation[]) || [],
           price: courseData.price as number,
           isVisible: courseData.isVisible as boolean,
+          status: courseData.status as Course["status"],
           isPurchased: responseData.canViewVideos || false,
           activePromotion: courseData.activePromotion as
             | CourseActivePromotion
@@ -668,6 +670,11 @@ class CourseService {
     } catch {
       return null;
     }
+  }
+
+  // Publicar un borrador con las secciones ya guardadas. Lanza el error del servidor.
+  async publishCourseDraft(id: string): Promise<void> {
+    await apiService.put<{ course: Course }>(`/courses/${id}/complete`, {});
   }
 
   // Subir video a una sección - POST /api/courses/:courseId/sections/:sectionId/videos/upload
