@@ -6,9 +6,11 @@ import { HomeStudents } from "./components/HomeStudents";
 import { HomeTeacher } from "./components/HomeTeacher";
 import { courseService, Course } from "./services/courseService";
 import { useAuth } from "./contexts/AuthContext";
+import { useRouter } from "next/navigation";
 
 export default function Home() {
   const { user, isAuthenticated } = useAuth();
+  const router = useRouter();
   const [availableCourses, setAvailableCourses] = useState<Course[]>([]);
   const [userCourses, setUserCourses] = useState<Course[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -37,7 +39,14 @@ export default function Home() {
     fetchCourses();
   }, [isAuthenticated, user]);
 
-  if (isLoading) {
+  // El administrador no tiene página de inicio propia: va directo a su panel
+  useEffect(() => {
+    if (user?.role === "admin") {
+      router.replace("/admin");
+    }
+  }, [user, router]);
+
+  if (isLoading || user?.role === "admin") {
     return (
       <Box
         sx={{

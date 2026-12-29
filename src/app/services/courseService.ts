@@ -199,6 +199,8 @@ export interface TeacherCourse {
   thumbnail?: string;
   price: number;
   isVisible: boolean;
+  moderationStatus?: "approved" | "rejected";
+  moderationReason?: string | null;
   createdAt: string;
   stats: {
     totalStudents: number;
