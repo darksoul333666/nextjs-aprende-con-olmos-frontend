@@ -39,6 +39,8 @@ interface VideoPlayerProps {
   className?: string;
   // Mientras es true (p. ej. hay una evaluación encima) el video queda en pausa
   blocked?: boolean;
+  // Contenido que tapa el video (p. ej. una evaluación); también se ve en pantalla completa
+  overlay?: React.ReactNode;
 }
 
 type MediaPlayerElement = HTMLVideoElement & {
@@ -74,6 +76,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
   showControls = true,
   className,
   blocked = false,
+  overlay,
 }) => {
   // Debug: Log video URL
   const videoRef = useRef<MediaPlayerElement | null>(null);
@@ -152,7 +155,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
     setPlaying(!playing);
   }, [playing, blocked]);
 
-  // Al bloquearse: pausar y salir de pantalla completa (la evaluación se ve fuera del video).
+  // Al bloquearse: pausar (la evaluación se dibuja encima, también en pantalla completa).
   // Al desbloquearse: seguir si se estaba reproduciendo.
   const resumeAfterBlockRef = useRef(false);
   useEffect(() => {
@@ -160,7 +163,6 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
       resumeAfterBlockRef.current = !!videoRef.current && !videoRef.current.paused;
       videoRef.current?.pause?.();
       setPlaying(false);
-      if (screenfull.isEnabled && screenfull.isFullscreen) screenfull.exit();
     } else if (resumeAfterBlockRef.current) {
       resumeAfterBlockRef.current = false;
       setPlaying(true);
@@ -341,6 +343,8 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
         width: "100%",
         maxWidth: "100%",
         aspectRatio: "16 / 9",
+        // Con algo encima (una evaluación) en celular se necesita más alto para las preguntas
+        minHeight: overlay ? { xs: "75vh", md: 0 } : undefined,
         position: "relative",
         backgroundColor: "#000",
         borderRadius: fullScreen ? 0 : 2,
@@ -684,6 +688,8 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
           />
         </Box>
       )}
+
+      {overlay}
     </Box>
   );
 };
