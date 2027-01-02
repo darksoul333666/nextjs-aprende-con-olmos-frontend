@@ -14,6 +14,17 @@ export interface Video {
   isLocked?: boolean;
   // Videos en Bunny Stream: mientras se procesan no traen URL
   streamStatus?: "uploading" | "processing" | "ready" | "failed";
+  // Es el video de la vista previa gratis (quien no compra solo ve ese tramo)
+  isPreview?: boolean;
+}
+
+export interface CoursePreview {
+  videoId: string;
+  videoTitle?: string;
+  startSeconds: number;
+  endSeconds: number;
+  // Solo viene para quien aún no compra el curso
+  url?: string;
 }
 
 export type CourseResourceType =
@@ -68,6 +79,7 @@ export interface Course {
   status?: "draft" | "published";
   isPurchased?: boolean;
   activePromotion?: CourseActivePromotion;
+  preview?: CoursePreview;
 }
 
 export interface CourseActivePromotion {
@@ -436,6 +448,10 @@ class CourseService {
       };
       if (responseData?.course) {
         const courseData = responseData.course;
+        const preview = courseData.preview as CoursePreview | undefined;
+        // Quien no compra puede abrir el video de la vista previa (solo el tramo)
+        const previewVideoId =
+          !responseData.canViewVideos && preview?.url ? preview.videoId : null;
 
         const mappedCourse: Course = {
           _id: courseData._id as string,
@@ -467,10 +483,14 @@ class CourseService {
             const mappedSection = this.mapSection(section);
             return {
               ...mappedSection,
-              videos: mappedSection.videos.map((video) => ({
-                ...video,
-                isLocked: video.isLocked || !responseData.canViewVideos,
-              })),
+              videos: mappedSection.videos.map((video) =>
+                video._id === previewVideoId
+                  ? { ...video, isLocked: false, isPreview: true }
+                  : {
+                      ...video,
+                      isLocked: video.isLocked || !responseData.canViewVideos,
+                    },
+              ),
               resources: mappedSection.resources.map((resource) => ({
                 ...resource,
                 isLocked: resource.isLocked || !responseData.canViewVideos,
@@ -485,6 +505,7 @@ class CourseService {
           activePromotion: courseData.activePromotion as
             | CourseActivePromotion
             | undefined,
+          preview,
         };
 
         return mappedCourse;
@@ -822,6 +843,18 @@ class CourseService {
       `/courses/${courseId}/sections/${sectionId}/videos/${videoId}`,
       info,
     );
+  }
+
+  // Vista previa gratis del curso - PUT /api/courses/:courseId/preview (null la quita)
+  async updateCoursePreview(
+    courseId: string,
+    preview: { videoId: string; startSeconds: number; endSeconds: number } | null,
+  ): Promise<CoursePreview | null> {
+    const response = await apiService.put<{ preview: CoursePreview | null }>(
+      `/courses/${courseId}/preview`,
+      { preview },
+    );
+    return response.data?.preview ?? null;
   }
 
   // Reemplazar archivo de video - PATCH /api/courses/:courseId/sections/:sectionId/videos/:videoId/upload

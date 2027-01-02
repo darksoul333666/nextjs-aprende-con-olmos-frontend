@@ -50,6 +50,7 @@ import {
   Headphones,
 } from "@mui/icons-material";
 import { VideoPlayer } from "../VideoPlayer/components/VideoPlayer";
+import { CoursePreviewPlayer } from "../CoursePreviewPlayer/CoursePreviewPlayer";
 import { LessonComments } from "../LessonComments/LessonComments";
 import {
   Course,
@@ -71,6 +72,8 @@ interface CoursePlayerProps {
   initialVideoId?: string;
   onVideoComplete?: (videoId: string) => void;
   onVideoProgress?: (videoId: string, progress: number) => void;
+  // Al terminar el tramo de la vista previa gratis
+  onPreviewEnd?: () => void;
   className?: string;
 }
 
@@ -80,6 +83,7 @@ export const CoursePlayer: React.FC<CoursePlayerProps> = ({
   initialVideoId,
   onVideoComplete,
   onVideoProgress,
+  onPreviewEnd,
   className,
 }) => {
   const theme = useTheme();
@@ -848,7 +852,16 @@ export const CoursePlayer: React.FC<CoursePlayerProps> = ({
               minHeight: { xs: 200, sm: 280, md: 520 },
             }}
           >
-            {currentVideo?.url ? (
+            {currentVideo?.isPreview && course.preview?.url ? (
+              <CoursePreviewPlayer
+                key={`preview-${currentVideo._id}`}
+                url={course.preview.url}
+                startSeconds={course.preview.startSeconds}
+                endSeconds={course.preview.endSeconds}
+                autoPlay
+                onEnded={onPreviewEnd}
+              />
+            ) : currentVideo?.url ? (
               <VideoPlayer
                 key={currentVideo._id}
                 url={currentVideo.url}
@@ -883,7 +896,9 @@ export const CoursePlayer: React.FC<CoursePlayerProps> = ({
                   textAlign="center"
                   sx={{ px: 2 }}
                 >
-                  {currentVideo?.streamStatus === "processing"
+                  {currentVideo?.isLocked
+                    ? "Compra el curso para ver esta lección."
+                    : currentVideo?.streamStatus === "processing"
                     ? "Este video se está procesando. Estará disponible en unos minutos."
                     : currentVideo?.streamStatus === "failed"
                       ? "Este video no está disponible por ahora. Avísale al maestro del curso."
@@ -1351,6 +1366,15 @@ export const CoursePlayer: React.FC<CoursePlayerProps> = ({
                                     >
                                       {formatDuration(video.duration)}
                                     </Typography>
+                                    {video.isPreview && (
+                                      <Chip
+                                        label="Vista previa"
+                                        size="small"
+                                        color="primary"
+                                        variant="outlined"
+                                        sx={{ height: 18, fontSize: 11 }}
+                                      />
+                                    )}
                                     {progress > 0 && !video.isCompleted && (
                                       <LinearProgress
                                         variant="determinate"

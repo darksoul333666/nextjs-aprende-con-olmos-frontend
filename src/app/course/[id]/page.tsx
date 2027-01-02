@@ -8,8 +8,11 @@ import {
   Typography,
   Box,
   Button,
+  Dialog,
+  DialogContent,
+  DialogActions,
 } from "@mui/material";
-import { Edit, ShoppingCart, Payment, Lock } from "@mui/icons-material";
+import { Edit, ShoppingCart, Payment, Lock, Replay, School } from "@mui/icons-material";
 import { CoursePlayer } from "../../components/CoursePlayer/CoursePlayer";
 import { courseService, Course } from "../../services/courseService";
 import { CourseProgress, progressService } from "../../services/progressService";
@@ -34,6 +37,8 @@ export default function CoursePage() {
   const [isMounted, setIsMounted] = useState(false);
   const [paymentOpen, setPaymentOpen] = useState(false);
   const [cartMessage, setCartMessage] = useState("");
+  const [previewEnded, setPreviewEnded] = useState(false);
+  const [previewKey, setPreviewKey] = useState(0);
   const { addToCart, isInCart } = useCart();
 
   // Detectar si está en modo preview
@@ -209,6 +214,7 @@ export default function CoursePage() {
   const priceDisplay = course ? getCoursePriceDisplay(course, user) : null;
 
   const handleBuyNow = () => {
+    setPreviewEnded(false);
     if (!isAuthenticated) {
       router.push(`/login?redirect=${encodeURIComponent(`/course/${courseId}`)}`);
       return;
@@ -372,7 +378,9 @@ export default function CoursePage() {
             <Lock color="action" fontSize="small" />
             <Typography variant="body2" sx={{ flex: 1, minWidth: 200 }}>
               {cartMessage ||
-                "Compra el curso para ver los videos, descargar los materiales y obtener tu certificado."}
+                (course.preview?.url
+                  ? "Estás viendo una vista previa gratis. Compra el curso para ver todos los videos, descargar los materiales y obtener tu certificado."
+                  : "Compra el curso para ver los videos, descargar los materiales y obtener tu certificado.")}
             </Typography>
             <Typography variant="h6" color="primary" fontWeight="bold">
               {priceDisplay && priceDisplay.discountPercentage > 0 && (
@@ -409,13 +417,87 @@ export default function CoursePage() {
         )}
 
         <CoursePlayer
+          key={previewKey}
           course={course}
+          onPreviewEnd={canBuy ? () => setPreviewEnded(true) : undefined}
           isPreviewMode={isPreviewMode}
           initialVideoId={initialVideoId}
           onVideoComplete={handleVideoComplete}
           onVideoProgress={handleVideoProgress}
         />
       </Container>
+
+      {/* Invitación a comprar al terminar la vista previa */}
+      <Dialog
+        open={canBuy && previewEnded}
+        onClose={() => setPreviewEnded(false)}
+        maxWidth="xs"
+        fullWidth
+      >
+        <DialogContent sx={{ textAlign: "center", pt: 4 }}>
+          <School color="primary" sx={{ fontSize: 56, mb: 1 }} />
+          <Typography variant="h5" fontWeight="bold" gutterBottom>
+            ¿Te gustó la vista previa?
+          </Typography>
+          <Typography variant="body1" color="text.secondary" paragraph>
+            Compra &quot;{course.title}&quot; y sigue aprendiendo con todas las
+            lecciones, los materiales y tu certificado al terminar.
+          </Typography>
+          <Typography variant="h4" color="primary" fontWeight="bold">
+            {priceDisplay && priceDisplay.discountPercentage > 0 && (
+              <Typography
+                component="span"
+                variant="h6"
+                color="text.secondary"
+                sx={{ textDecoration: "line-through", mr: 1 }}
+              >
+                ${priceDisplay.originalPrice.toFixed(2)}
+              </Typography>
+            )}
+            ${(priceDisplay?.finalPrice ?? course.price ?? 0).toFixed(2)}{" "}
+            <Typography component="span" variant="body1" color="text.secondary">
+              {CURRENCY_CODE}
+            </Typography>
+          </Typography>
+        </DialogContent>
+        <DialogActions
+          sx={{ flexDirection: "column", gap: 1, px: 3, pb: 3, "& > :not(style) ~ :not(style)": { ml: 0 } }}
+        >
+          <Button
+            fullWidth
+            size="large"
+            variant="contained"
+            startIcon={<Payment />}
+            onClick={handleBuyNow}
+          >
+            Comprar curso
+          </Button>
+          {isAuthenticated && !isInCart(course._id) && (
+            <Button
+              fullWidth
+              variant="outlined"
+              startIcon={<ShoppingCart />}
+              onClick={async () => {
+                await handleAddToCart();
+                setPreviewEnded(false);
+              }}
+            >
+              Agregar al carrito
+            </Button>
+          )}
+          <Button
+            fullWidth
+            color="inherit"
+            startIcon={<Replay />}
+            onClick={() => {
+              setPreviewEnded(false);
+              setPreviewKey((value) => value + 1);
+            }}
+          >
+            Ver de nuevo la vista previa
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       {canBuy && priceDisplay && (
         <StripePayment

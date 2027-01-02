@@ -79,6 +79,7 @@ import {
   evaluationService,
 } from "../../../services/evaluationService";
 import { Navbar } from "../../../components/Navigation/Navbar";
+import { CoursePreviewEditor } from "../../../components/CoursePreviewEditor/CoursePreviewEditor";
 import { formatDuration } from "../../../utils/duration";
 
 type EditableVideo = Omit<Video, "_id"> & { _id?: string };
@@ -1972,6 +1973,17 @@ export default function EditCoursePage() {
                   </Button>
                 </Box>
               )}
+
+              <CoursePreviewEditor
+                courseId={courseId}
+                sections={course.sections || []}
+                preview={course.preview}
+                onSaved={(preview) =>
+                  setCourse((current) =>
+                    current ? { ...current, preview: preview || undefined } : current,
+                  )
+                }
+              />
             </Paper>
           )}
 
