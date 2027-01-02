@@ -12,7 +12,9 @@ import {
   DialogContent,
   DialogActions,
 } from "@mui/material";
-import { Edit, ShoppingCart, Payment, Lock, Replay, School } from "@mui/icons-material";
+import { Edit, ShoppingCart, Payment, Lock, Replay, School, ChatBubbleOutline } from "@mui/icons-material";
+import { useChat } from "../../contexts/ChatContext";
+import { chatService } from "../../services/chatService";
 import { CoursePlayer } from "../../components/CoursePlayer/CoursePlayer";
 import { courseService, Course } from "../../services/courseService";
 import { CourseProgress, progressService } from "../../services/progressService";
@@ -40,6 +42,18 @@ export default function CoursePage() {
   const [previewEnded, setPreviewEnded] = useState(false);
   const [previewKey, setPreviewKey] = useState(0);
   const { addToCart, isInCart } = useCart();
+  const chat = useChat();
+  const [startingChat, setStartingChat] = useState(false);
+
+  const handleMessageTeacher = async () => {
+    setStartingChat(true);
+    try {
+      const conversationId = await chatService.startConversation({ courseId });
+      router.push(`/mensajes?c=${conversationId}`);
+    } catch {
+      setStartingChat(false);
+    }
+  };
 
   // Detectar si está en modo preview
   const isPreviewMode = searchParams.get("preview") === "true";
@@ -355,6 +369,31 @@ export default function CoursePage() {
               }}
             >
               Editar Curso
+            </Button>
+          </Box>
+        )}
+
+        {chat.enabled && user?.role === "estudiante" && course.isPurchased && !isPreviewMode && (
+          <Box
+            sx={{
+              position: { xs: "static", md: "absolute" },
+              top: { md: 16 },
+              right: { md: 16 },
+              zIndex: 1000,
+              p: { xs: 1, md: 0 },
+              display: "flex",
+              justifyContent: { xs: "flex-end", md: "flex-start" },
+            }}
+          >
+            <Button
+              variant="outlined"
+              size="small"
+              startIcon={<ChatBubbleOutline />}
+              onClick={handleMessageTeacher}
+              disabled={startingChat}
+              sx={{ bgcolor: "background.paper" }}
+            >
+              Mensaje al maestro
             </Button>
           </Box>
         )}

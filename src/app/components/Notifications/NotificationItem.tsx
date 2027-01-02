@@ -3,6 +3,7 @@
 import React from "react";
 import { alpha, Box, ListItemButton, Typography } from "@mui/material";
 import {
+  ChatBubbleOutline,
   ConfirmationNumber,
   Forum,
   Gavel,
@@ -33,6 +34,7 @@ const typeIcons: Record<NotificationType, React.ReactElement> = {
   live_session_updated: <Videocam fontSize="small" />,
   live_session_cancelled: <VideocamOff fontSize="small" />,
   live_session_reminder: <Videocam fontSize="small" />,
+  chat_message: <ChatBubbleOutline fontSize="small" />,
 };
 
 export const formatNotificationDate = (value: string) => {

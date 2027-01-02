@@ -14,7 +14,8 @@ export type NotificationType =
   | "live_session_scheduled"
   | "live_session_updated"
   | "live_session_cancelled"
-  | "live_session_reminder";
+  | "live_session_reminder"
+  | "chat_message";
 
 export interface AppNotification {
   _id: string;

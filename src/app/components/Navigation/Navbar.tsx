@@ -40,6 +40,7 @@ import {
   Forum,
   CardGiftcard,
 } from "@mui/icons-material";
+import { ChatNavButton } from "../Chat/ChatNavButton";
 import { useRouter } from "next/navigation";
 import { useAuth } from "../../contexts/AuthContext";
 import { CartIcon } from "../Cart/CartIcon";
@@ -299,6 +300,8 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage = "home" }) => {
               .map(renderNavButton)}
           </Box>
         )}
+
+        {isAuthenticated && <ChatNavButton />}
 
         {isAuthenticated && <NotificationBell />}
 
