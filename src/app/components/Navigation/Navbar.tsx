@@ -38,6 +38,7 @@ import {
   ManageAccounts,
   LibraryBooks,
   Forum,
+  CardGiftcard,
 } from "@mui/icons-material";
 import { useRouter } from "next/navigation";
 import { useAuth } from "../../contexts/AuthContext";
@@ -63,7 +64,10 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage = "home" }) => {
   const { user, logout, isAuthenticated } = useAuth();
   // La barra del maestro tiene más secciones: usa el menú lateral hasta pantallas grandes
   const isMobile = useMediaQuery(
-    theme.breakpoints.down(user?.role === "maestro" ? "lg" : "md"),
+    // Maestro y alumno tienen muchas opciones: menú hamburguesa en pantallas medianas
+    theme.breakpoints.down(
+      user?.role === "maestro" || user?.role === "estudiante" ? "lg" : "md",
+    ),
   );
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [cartDrawerOpen, setCartDrawerOpen] = useState(false);
@@ -173,6 +177,12 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage = "home" }) => {
       path: "/my-purchases",
       icon: <ShoppingCart />,
       pageKey: "my-purchases",
+    },
+    {
+      label: "Canjear código",
+      path: "/canjear",
+      icon: <CardGiftcard />,
+      pageKey: "redeem",
     },
     {
       label: "Soporte",

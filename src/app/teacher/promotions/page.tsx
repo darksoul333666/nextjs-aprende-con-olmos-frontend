@@ -294,7 +294,13 @@ export default function TeacherPromotionsPage() {
       setError("");
       setSuccess("");
 
-      const promotion = await promotionService.createPromotion(promotionForm);
+      // datetime-local no trae zona horaria: se manda el instante exacto para que el
+      // servidor (en UTC) no lo recorra
+      const promotion = await promotionService.createPromotion({
+        ...promotionForm,
+        startsAt: new Date(promotionForm.startsAt).toISOString(),
+        endsAt: new Date(promotionForm.endsAt).toISOString(),
+      });
       setPromotions((prev) => [promotion, ...prev]);
       setPromotionForm({
         courseId: "",
@@ -470,13 +476,14 @@ export default function TeacherPromotionsPage() {
     });
   };
 
+  // Copia el enlace directo de canje (al abrirlo desde WhatsApp entra a la página con el código)
   const handleCopyCode = async (code: string) => {
     try {
-      await navigator.clipboard.writeText(code);
+      await navigator.clipboard.writeText(giftCardService.getRedeemLink(code));
       setCopiedCode(code);
       setTimeout(() => setCopiedCode(""), 2000);
     } catch {
-      setError("No se pudo copiar el código");
+      setError("No se pudo copiar el enlace");
     }
   };
 
@@ -918,7 +925,7 @@ export default function TeacherPromotionsPage() {
                       onClick={() => handleCopyCode(giftCardForm.code)}
                       disabled={!giftCardForm.code}
                     >
-                      {copiedCode === giftCardForm.code ? "Copiado" : "Copiar"}
+                      {copiedCode && copiedCode === giftCardForm.code ? "Enlace copiado" : "Copiar enlace"}
                     </Button>
                     <Button
                       variant="contained"
@@ -1032,9 +1039,9 @@ export default function TeacherPromotionsPage() {
                               startIcon={<ContentCopy />}
                               onClick={() => handleCopyCode(giftCard.code)}
                             >
-                              {copiedCode === giftCard.code
-                                ? "Copiado"
-                                : "Copiar"}
+                              {copiedCode && copiedCode === giftCard.code
+                                ? "Enlace copiado"
+                                : "Copiar enlace"}
                             </Button>
                           </Box>
                         </Paper>

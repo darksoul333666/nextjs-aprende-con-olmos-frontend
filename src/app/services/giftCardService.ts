@@ -47,6 +47,26 @@ class GiftCardService {
     return giftCards.map((giftCard) => this.normalizeGiftCard(giftCard));
   }
 
+  // El alumno canjea un código y obtiene el curso
+  async redeemGiftCard(
+    code: string,
+  ): Promise<{ courseId: string; courseTitle?: string }> {
+    const response = await apiService.post<{ courseId: string; courseTitle?: string }>(
+      "/promotions/gift-cards/redeem",
+      { code: code.trim().toUpperCase() },
+    );
+    if (!response.data?.courseId) {
+      throw new Error(response.message || "No se pudo canjear el código");
+    }
+    return response.data;
+  }
+
+  // Enlace directo para compartir (WhatsApp, etc.): abre la página de canje con el código escrito
+  getRedeemLink(code: string): string {
+    const origin = typeof window !== "undefined" ? window.location.origin : "";
+    return `${origin}/canjear?codigo=${encodeURIComponent(code)}`;
+  }
+
   async createGiftCard(data: CreateGiftCardRequest): Promise<GiftCard> {
     const response = await apiService.post<{
       giftCard?: Record<string, unknown>;
