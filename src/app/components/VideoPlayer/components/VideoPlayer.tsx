@@ -30,12 +30,15 @@ interface VideoPlayerProps {
   onPrevious?: () => void;
   hasNext?: boolean;
   hasPrevious?: boolean;
-  onProgress?: (progress: number) => void;
+  // progress de 0 a 1 y el segundo real en el que va el video
+  onProgress?: (progress: number, currentSeconds: number) => void;
   onEnded?: () => void;
   initialProgress?: number;
   autoPlay?: boolean;
   showControls?: boolean;
   className?: string;
+  // Mientras es true (p. ej. hay una evaluación encima) el video queda en pausa
+  blocked?: boolean;
 }
 
 type MediaPlayerElement = HTMLVideoElement & {
@@ -70,6 +73,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
   autoPlay = false,
   showControls = true,
   className,
+  blocked = false,
 }) => {
   // Debug: Log video URL
   const videoRef = useRef<MediaPlayerElement | null>(null);
@@ -144,8 +148,24 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
 
   // Handle play/pause
   const handlePlayPause = useCallback(() => {
+    if (blocked) return;
     setPlaying(!playing);
-  }, [playing]);
+  }, [playing, blocked]);
+
+  // Al bloquearse: pausar y salir de pantalla completa (la evaluación se ve fuera del video).
+  // Al desbloquearse: seguir si se estaba reproduciendo.
+  const resumeAfterBlockRef = useRef(false);
+  useEffect(() => {
+    if (blocked) {
+      resumeAfterBlockRef.current = !!videoRef.current && !videoRef.current.paused;
+      videoRef.current?.pause?.();
+      setPlaying(false);
+      if (screenfull.isEnabled && screenfull.isFullscreen) screenfull.exit();
+    } else if (resumeAfterBlockRef.current) {
+      resumeAfterBlockRef.current = false;
+      setPlaying(true);
+    }
+  }, [blocked]);
 
   // Handle seek
   const handleSeek = useCallback((_: Event, newValue: number | number[]) => {
@@ -260,6 +280,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
   useEffect(() => {
     const handleKeyPress = (event: KeyboardEvent) => {
       if (
+        blocked ||
         event.target instanceof HTMLInputElement ||
         event.target instanceof HTMLTextAreaElement
       ) {
@@ -302,6 +323,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
     handleFullscreen,
     currentTime,
     duration,
+    blocked,
   ]);
 
   // Set initial volume
@@ -346,6 +368,11 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
             muted: muted,
             volume: volume,
             onPlay: () => {
+              if (blocked) {
+                videoRef.current?.pause?.();
+                setPlaying(false);
+                return;
+              }
               setPlaying(true);
               setIsLoading(false);
             },
@@ -359,7 +386,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
               if (!player.duration) return;
 
               setCurrentTime(player.currentTime);
-              onProgress?.(player.currentTime / player.duration);
+              onProgress?.(player.currentTime / player.duration, player.currentTime);
 
               // Si estábamos buscando, terminar el estado de búsqueda
               if (isSeeking) {

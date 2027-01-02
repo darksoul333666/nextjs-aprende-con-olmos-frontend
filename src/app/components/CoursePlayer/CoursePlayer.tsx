@@ -5,8 +5,6 @@ import {
   Box,
   Paper,
   Typography,
-  useMediaQuery,
-  useTheme,
   List,
   ListItem,
   ListItemButton,
@@ -14,12 +12,11 @@ import {
   ListItemText,
   IconButton,
   Button,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
   TextField,
-  MenuItem,
+  Radio,
+  RadioGroup,
+  FormControlLabel,
+  CircularProgress,
   Accordion,
   AccordionSummary,
   AccordionDetails,
@@ -48,6 +45,7 @@ import {
   Article,
   Description,
   Headphones,
+  Quiz,
 } from "@mui/icons-material";
 import { VideoPlayer } from "../VideoPlayer/components/VideoPlayer";
 import { CoursePreviewPlayer } from "../CoursePreviewPlayer/CoursePreviewPlayer";
@@ -86,8 +84,6 @@ export const CoursePlayer: React.FC<CoursePlayerProps> = ({
   onPreviewEnd,
   className,
 }) => {
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down("md"));
   const [currentVideoId, setCurrentVideoId] = useState<string | null>(null);
   const [expandedSections, setExpandedSections] = useState<Set<string>>(
     new Set(),
@@ -95,12 +91,14 @@ export const CoursePlayer: React.FC<CoursePlayerProps> = ({
   const [videoProgress, setVideoProgress] = useState<Record<string, number>>(
     {},
   );
+  const playerAreaRef = useRef<HTMLDivElement | null>(null);
   const [activeEvaluation, setActiveEvaluation] =
     useState<CourseEvaluation | null>(null);
   const [evaluationAnswers, setEvaluationAnswers] = useState<
     Record<string, string | boolean>
   >({});
   const [evaluationResult, setEvaluationResult] = useState<string | null>(null);
+  const [evaluationPassed, setEvaluationPassed] = useState(false);
   const [evaluationError, setEvaluationError] = useState<string | null>(null);
   const [completedEvaluationIds, setCompletedEvaluationIds] = useState<
     Set<string>
@@ -387,7 +385,13 @@ export const CoursePlayer: React.FC<CoursePlayerProps> = ({
   ];
 
   const openEvaluation = useCallback((evaluation: CourseEvaluation) => {
+    // En celular el reproductor puede quedar fuera de la pantalla (p. ej. al elegir una lección abajo)
+    window.setTimeout(
+      () => playerAreaRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
+      50,
+    );
     setActiveEvaluation(evaluation);
+    setEvaluationPassed(false);
     setEvaluationAnswers({});
     setEvaluationResult(null);
     setEvaluationError(null);
@@ -489,7 +493,7 @@ export const CoursePlayer: React.FC<CoursePlayerProps> = ({
 
   // Handle video progress
   const handleVideoProgress = useCallback(
-    (progress: number) => {
+    (progress: number, currentSeconds?: number) => {
       if (currentVideo) {
         setVideoProgress((prev) => ({
           ...prev,
@@ -514,7 +518,9 @@ export const CoursePlayer: React.FC<CoursePlayerProps> = ({
         }
 
         if (!activeEvaluation) {
-          const currentSecond = currentVideo.duration * progress;
+          // El segundo real del reproductor; la duración guardada puede venir en 0
+          const currentSecond =
+            currentSeconds ?? currentVideo.duration * progress;
           const dueEvaluation = getVideoEvaluations(
             currentVideo._id,
             "during_video",
@@ -740,7 +746,9 @@ export const CoursePlayer: React.FC<CoursePlayerProps> = ({
           return next;
         });
       }
+      setEvaluationPassed(result.passed);
       setEvaluationResult(
+        (result.passed ? "¡Aprobada! " : "No alcanzaste la calificación mínima. ") +
         `Resultado: ${result.score}% (${result.correctAnswers}/${result.totalQuestions})` +
           (result.certificateIssued
             ? ". ¡Felicidades! Tu certificado ya está disponible en Mis cursos."
@@ -845,11 +853,16 @@ export const CoursePlayer: React.FC<CoursePlayerProps> = ({
         >
           {/* Video Player */}
           <Box
+            ref={playerAreaRef}
             sx={{
               flex: 1,
               p: { xs: 1, md: 2 },
               pb: 1,
-              minHeight: { xs: 200, sm: 280, md: 520 },
+              position: "relative",
+              // Con una evaluación abierta el área crece para que quepan las preguntas
+              minHeight: activeEvaluation
+                ? { xs: "75vh", md: 520 }
+                : { xs: 200, sm: 280, md: 520 },
             }}
           >
             {currentVideo?.isPreview && course.preview?.url ? (
@@ -877,6 +890,7 @@ export const CoursePlayer: React.FC<CoursePlayerProps> = ({
                 onEnded={handleVideoEnd}
                 autoPlay={true}
                 fullScreen={false}
+                blocked={!!activeEvaluation}
               />
             ) : (
               <Box
@@ -904,6 +918,167 @@ export const CoursePlayer: React.FC<CoursePlayerProps> = ({
                       ? "Este video no está disponible por ahora. Avísale al maestro del curso."
                       : "No hay video seleccionado"}
                 </Typography>
+              </Box>
+            )}
+
+            {/* Evaluación encima del reproductor: el video queda en pausa debajo */}
+            {activeEvaluation && (
+              <Box
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="evaluation-title"
+                sx={{
+                  position: "absolute",
+                  inset: { xs: 8, md: 16 },
+                  bottom: 8,
+                  zIndex: 5,
+                  borderRadius: 2,
+                  bgcolor: "rgba(15, 23, 42, 0.92)",
+                  backdropFilter: "blur(4px)",
+                  display: "flex",
+                  justifyContent: "center",
+                  alignItems: "flex-start",
+                  overflowY: "auto",
+                  p: { xs: 1.5, md: 3 },
+                }}
+              >
+                <Paper
+                  elevation={8}
+                  sx={{
+                    width: "100%",
+                    maxWidth: 720,
+                    my: "auto",
+                    p: { xs: 2, md: 3 },
+                    borderRadius: 2,
+                  }}
+                >
+                  <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1, flexWrap: "wrap" }}>
+                    <Quiz color="primary" />
+                    <Typography variant="overline" color="primary" sx={{ fontWeight: 700 }}>
+                      Evaluación
+                    </Typography>
+                    {activeEvaluation.isRequired && (
+                      <Chip label="Obligatoria" color="warning" size="small" />
+                    )}
+                    <Typography variant="caption" color="text.secondary" sx={{ ml: "auto" }}>
+                      {activeEvaluation.questions.length}{" "}
+                      {activeEvaluation.questions.length === 1 ? "pregunta" : "preguntas"}
+                    </Typography>
+                  </Box>
+                  <Typography id="evaluation-title" variant="h5" sx={{ fontWeight: 700, mb: 1 }}>
+                    {activeEvaluation.title}
+                  </Typography>
+                  {activeEvaluation.description && (
+                    <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                      {activeEvaluation.description}
+                    </Typography>
+                  )}
+                  {activeEvaluation.isRequired && !evaluationResult && (
+                    <Alert severity="warning" sx={{ mb: 2 }}>
+                      Respóndela para poder continuar con el curso.
+                    </Alert>
+                  )}
+
+                  <Box display="flex" flexDirection="column" gap={2.5}>
+                    {activeEvaluation.questions.map((question, index) => (
+                      <Box key={question._id || question.order}>
+                        <Typography variant="subtitle1" sx={{ mb: 1, fontWeight: 600 }}>
+                          {index + 1}. {question.prompt}
+                        </Typography>
+                        {question.type === "multiple_choice" && (
+                          <RadioGroup
+                            value={String(getQuestionAnswerValue(question) ?? "")}
+                            onChange={(event) =>
+                              handleEvaluationAnswerChange(question, event.target.value)
+                            }
+                          >
+                            {(question.options || []).map((option, optionIndex) => (
+                              <FormControlLabel
+                                key={option._id || optionIndex}
+                                value={option.text}
+                                control={<Radio />}
+                                label={option.text}
+                                disabled={!!evaluationResult}
+                              />
+                            ))}
+                          </RadioGroup>
+                        )}
+                        {question.type === "true_false" && (
+                          <RadioGroup
+                            row
+                            value={String(getQuestionAnswerValue(question) ?? "")}
+                            onChange={(event) =>
+                              handleEvaluationAnswerChange(
+                                question,
+                                event.target.value === "true",
+                              )
+                            }
+                          >
+                            <FormControlLabel value="true" control={<Radio />} label="Verdadero" disabled={!!evaluationResult} />
+                            <FormControlLabel value="false" control={<Radio />} label="Falso" disabled={!!evaluationResult} />
+                          </RadioGroup>
+                        )}
+                        {question.type === "input" && (
+                          <TextField
+                            fullWidth
+                            label="Tu respuesta"
+                            value={String(getQuestionAnswerValue(question) || "")}
+                            onChange={(event) =>
+                              handleEvaluationAnswerChange(question, event.target.value)
+                            }
+                            disabled={!!evaluationResult}
+                          />
+                        )}
+                      </Box>
+                    ))}
+                  </Box>
+
+                  {evaluationError && (
+                    <Alert severity="error" sx={{ mt: 2 }}>
+                      {evaluationError}
+                    </Alert>
+                  )}
+                  {evaluationResult && (
+                    <Alert severity={evaluationPassed ? "success" : "error"} sx={{ mt: 2 }}>
+                      {evaluationResult}
+                    </Alert>
+                  )}
+
+                  <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 1, mt: 3, flexWrap: "wrap" }}>
+                    {evaluationResult && !evaluationPassed && (
+                      <Button
+                        variant={activeEvaluation.isRequired ? "contained" : "outlined"}
+                        onClick={() => {
+                          setEvaluationAnswers({});
+                          setEvaluationResult(null);
+                          setEvaluationError(null);
+                        }}
+                      >
+                        Intentar de nuevo
+                      </Button>
+                    )}
+                    {(evaluationPassed || !activeEvaluation.isRequired) && (
+                      <Button
+                        variant={evaluationPassed ? "contained" : "text"}
+                        onClick={handleCloseEvaluation}
+                        disabled={isSubmittingEvaluation}
+                      >
+                        {evaluationResult ? "Continuar" : "Omitir"}
+                      </Button>
+                    )}
+                    {!evaluationResult && (
+                      <Button
+                        variant="contained"
+                        size="large"
+                        onClick={handleSubmitEvaluation}
+                        disabled={isSubmittingEvaluation}
+                        startIcon={isSubmittingEvaluation ? <CircularProgress size={18} color="inherit" /> : undefined}
+                      >
+                        {isSubmittingEvaluation ? "Enviando..." : "Enviar respuestas"}
+                      </Button>
+                    )}
+                  </Box>
+                </Paper>
               </Box>
             )}
           </Box>
@@ -1530,107 +1705,6 @@ export const CoursePlayer: React.FC<CoursePlayerProps> = ({
         </Paper>
       </Box>
 
-      <Dialog
-        open={!!activeEvaluation}
-        onClose={handleCloseEvaluation}
-        maxWidth="sm"
-        fullWidth
-        fullScreen={isMobile}
-      >
-        <DialogTitle>{activeEvaluation?.title}</DialogTitle>
-        <DialogContent>
-          {activeEvaluation?.description && (
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-              {activeEvaluation.description}
-            </Typography>
-          )}
-          {activeEvaluation?.isRequired && (
-            <Alert severity="warning" sx={{ mb: 2 }}>
-              Esta evaluación es obligatoria para continuar.
-            </Alert>
-          )}
-          {evaluationError && (
-            <Alert severity="error" sx={{ mb: 2 }}>
-              {evaluationError}
-            </Alert>
-          )}
-          {evaluationResult && (
-            <Alert severity="success" sx={{ mb: 2 }}>
-              {evaluationResult}
-            </Alert>
-          )}
-          <Box display="flex" flexDirection="column" gap={2}>
-            {activeEvaluation?.questions.map((question, index) => (
-              <Box key={question._id || question.order}>
-                <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 600 }}>
-                  {index + 1}. {question.prompt}
-                </Typography>
-                {question.type === "multiple_choice" && (
-                  <TextField
-                    select
-                    fullWidth
-                    label="Selecciona una respuesta"
-                    value={String(getQuestionAnswerValue(question) || "")}
-                    onChange={(event) =>
-                      handleEvaluationAnswerChange(question, event.target.value)
-                    }
-                    disabled={!!evaluationResult}
-                  >
-                    {(question.options || []).map((option, optionIndex) => (
-                      <MenuItem key={option._id || optionIndex} value={option.text}>
-                        {option.text}
-                      </MenuItem>
-                    ))}
-                  </TextField>
-                )}
-                {question.type === "input" && (
-                  <TextField
-                    fullWidth
-                    label="Tu respuesta"
-                    value={String(getQuestionAnswerValue(question) || "")}
-                    onChange={(event) =>
-                      handleEvaluationAnswerChange(question, event.target.value)
-                    }
-                    disabled={!!evaluationResult}
-                  />
-                )}
-                {question.type === "true_false" && (
-                  <TextField
-                    select
-                    fullWidth
-                    label="Selecciona una respuesta"
-                    value={String(getQuestionAnswerValue(question) ?? "")}
-                    onChange={(event) =>
-                      handleEvaluationAnswerChange(
-                        question,
-                        event.target.value === "true",
-                      )
-                    }
-                    disabled={!!evaluationResult}
-                  >
-                    <MenuItem value="true">Verdadero</MenuItem>
-                    <MenuItem value="false">Falso</MenuItem>
-                  </TextField>
-                )}
-              </Box>
-            ))}
-          </Box>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={handleCloseEvaluation} disabled={isSubmittingEvaluation}>
-            {evaluationResult ? "Cerrar" : "Cancelar"}
-          </Button>
-          {!evaluationResult && (
-            <Button
-              variant="contained"
-              onClick={handleSubmitEvaluation}
-              disabled={isSubmittingEvaluation}
-            >
-              {isSubmittingEvaluation ? "Enviando..." : "Enviar Evaluación"}
-            </Button>
-          )}
-        </DialogActions>
-      </Dialog>
     </Box>
   );
 };
