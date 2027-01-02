@@ -13,7 +13,7 @@ export interface Video {
   isCompleted?: boolean;
   isLocked?: boolean;
   // Videos en Bunny Stream: mientras se procesan no traen URL
-  streamStatus?: "processing" | "ready" | "failed";
+  streamStatus?: "uploading" | "processing" | "ready" | "failed";
 }
 
 export type CourseResourceType =
@@ -162,6 +162,30 @@ export interface CreateCourseSectionRequest {
   title: string;
   description?: string;
   order?: number;
+}
+
+// Permiso para subir el archivo directo a Bunny Stream desde el navegador (TUS)
+export interface StreamTusUpload {
+  endpoint: string;
+  libraryId: string;
+  videoId: string;
+  expire: number;
+  signature: string;
+}
+
+export type PrepareVideoUploadResult =
+  | { mode: "legacy" }
+  | { mode: "direct"; video: Video; upload: StreamTusUpload };
+
+export interface PrepareVideoUploadRequest {
+  courseId: string;
+  sectionId: string;
+  title?: string;
+  description?: string;
+  duration?: number;
+  order?: number;
+  // Con videoId se prepara el reemplazo del archivo de ese video
+  videoId?: string;
 }
 
 interface VideoUploadResponse {
@@ -712,6 +736,92 @@ class CourseService {
     }
 
     return response.data.video;
+  }
+
+  // Preparar subida directa a Bunny - POST /api/courses/:courseId/sections/:sectionId/videos/direct-upload
+  async prepareVideoUpload({
+    courseId,
+    sectionId,
+    ...body
+  }: PrepareVideoUploadRequest): Promise<PrepareVideoUploadResult> {
+    const response = await apiService.post<
+      { mode: "legacy" } | { mode: "direct"; video: Record<string, unknown>; upload: StreamTusUpload }
+    >(`/courses/${courseId}/sections/${sectionId}/videos/direct-upload`, body);
+    const data = response.data;
+    if (!data) throw new Error(response.message || "No se pudo preparar la subida");
+    if (data.mode === "legacy") return data;
+    return { mode: "direct", video: this.mapVideo(data.video), upload: data.upload };
+  }
+
+  // Avisar que el navegador terminó de subir el archivo a Bunny
+  async completeVideoUpload(
+    courseId: string,
+    sectionId: string,
+    videoId: string,
+    guid: string,
+  ): Promise<void> {
+    await apiService.post(
+      `/courses/${courseId}/sections/${sectionId}/videos/${videoId}/direct-upload/complete`,
+      { guid },
+    );
+  }
+
+  // Subida a través del servidor con porcentaje (cuando Bunny Stream no está configurado)
+  async uploadVideoThroughServer(
+    {
+      courseId,
+      sectionId,
+      videoId,
+      file,
+      title,
+      description,
+      duration,
+      order,
+      thumbnail,
+    }: {
+      courseId: string;
+      sectionId: string;
+      videoId?: string;
+      file: File;
+      title?: string;
+      description?: string;
+      duration?: number;
+      order?: number;
+      thumbnail?: File;
+    },
+    onProgress: (percent: number) => void,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    const formData = new FormData();
+    formData.append("video", file);
+    if (!videoId) {
+      formData.append("title", title || file.name);
+      formData.append("description", description || "");
+      formData.append("duration", String(Math.max(0, Math.round(duration || 0))));
+      if (order !== undefined) formData.append("order", String(order));
+      if (thumbnail) formData.append("thumbnail", thumbnail);
+    }
+    const base = `/courses/${courseId}/sections/${sectionId}/videos`;
+    await apiService.uploadWithProgress(
+      videoId ? "PATCH" : "POST",
+      videoId ? `${base}/${videoId}/upload` : `${base}/upload`,
+      formData,
+      onProgress,
+      signal,
+    );
+  }
+
+  // Editar título y descripción - PATCH /api/courses/:courseId/sections/:sectionId/videos/:videoId
+  async updateVideoInfo(
+    courseId: string,
+    sectionId: string,
+    videoId: string,
+    info: { title: string; description: string },
+  ): Promise<void> {
+    await apiService.patch(
+      `/courses/${courseId}/sections/${sectionId}/videos/${videoId}`,
+      info,
+    );
   }
 
   // Reemplazar archivo de video - PATCH /api/courses/:courseId/sections/:sectionId/videos/:videoId/upload

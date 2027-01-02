@@ -127,6 +127,41 @@ class ApiService {
     return this.handleResponse<T>(response);
   }
 
+  // Subida con porcentaje de avance (fetch no reporta el progreso del envío)
+  uploadWithProgress<T>(
+    method: "POST" | "PATCH",
+    endpoint: string,
+    data: FormData,
+    onProgress: (percent: number) => void,
+    signal?: AbortSignal,
+  ): Promise<ApiResponse<T>> {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open(method, `${API_BASE_URL}${endpoint}`);
+      const token = localStorage.getItem("token");
+      if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable) {
+          onProgress(Math.round((event.loaded / event.total) * 100));
+        }
+      };
+      xhr.onload = () => {
+        const response = new Response(xhr.responseText || null, {
+          status: xhr.status,
+        });
+        Object.defineProperty(response, "url", {
+          value: `${API_BASE_URL}${endpoint}`,
+        });
+        this.handleResponse<T>(response).then(resolve, reject);
+      };
+      xhr.onerror = () => reject(new Error("Se perdió la conexión al subir el archivo"));
+      xhr.onabort = () => reject(new DOMException("Subida cancelada", "AbortError"));
+      signal?.addEventListener("abort", () => xhr.abort());
+      xhr.send(data);
+    });
+  }
+
   async delete<T>(endpoint: string): Promise<ApiResponse<T>> {
     const response = await fetch(`${API_BASE_URL}${endpoint}`, {
       method: "DELETE",

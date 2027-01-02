@@ -67,6 +67,8 @@ import {
   Video,
   CreateCourseRequest,
 } from "../../../services/courseService";
+import { useVideoUploadQueue } from "../../../hooks/useVideoUploadQueue";
+import { VideoUploadPanel } from "../../../components/VideoUploadPanel/VideoUploadPanel";
 import {
   CourseEvaluation,
   EvaluationKind,
@@ -137,16 +139,21 @@ export default function EditCoursePage() {
   const [selectedSection, setSelectedSection] =
     useState<EditableSection | null>(null);
   const [newSectionTitle, setNewSectionTitle] = useState("");
-  const [newVideoTitle, setNewVideoTitle] = useState("");
+  // Videos elegidos en el modal (se pueden elegir varios a la vez)
+  const [newVideoFiles, setNewVideoFiles] = useState<
+    { file: File; title: string }[]
+  >([]);
+  const [isPreparingVideos, setIsPreparingVideos] = useState(false);
+  const [videoToEdit, setVideoToEdit] = useState<{
+    sectionId: string;
+    videoId: string;
+    title: string;
+    description: string;
+  } | null>(null);
   const [newVideoDescription, setNewVideoDescription] = useState("");
-  const [newVideoFile, setNewVideoFile] = useState<File | null>(null);
   const [newVideoThumbnailFile, setNewVideoThumbnailFile] =
     useState<File | null>(null);
   const [newVideoThumbnailPreview, setNewVideoThumbnailPreview] = useState("");
-  const [newVideoMinutes, setNewVideoMinutes] = useState("");
-  const [newVideoSeconds, setNewVideoSeconds] = useState("");
-  const [isReadingVideoDuration, setIsReadingVideoDuration] = useState(false);
-  const [videoDurationDetected, setVideoDurationDetected] = useState(false);
   const [isDraggingVideoFile, setIsDraggingVideoFile] = useState(false);
   const [showAddResourceDialog, setShowAddResourceDialog] = useState(false);
   const [selectedResourceSection, setSelectedResourceSection] =
@@ -206,11 +213,6 @@ export default function EditCoursePage() {
     });
   }, []);
 
-  const hasProcessingVideo = (course: { sections?: { videos?: { streamStatus?: string }[] }[] }) =>
-    (course.sections || []).some((section) =>
-      (section.videos || []).some((video) => video.streamStatus === "processing"),
-    );
-
   const refreshCourse = useCallback(async () => {
     const refreshedCourse = await courseService.getCourse(courseId);
     if (refreshedCourse) {
@@ -219,16 +221,29 @@ export default function EditCoursePage() {
     return refreshedCourse;
   }, [courseId, syncCourseState]);
 
+  // Refresca solo los videos y secciones, sin tocar lo que el maestro esté escribiendo
+  const refreshCourseVideos = useCallback(async () => {
+    const refreshedCourse = await courseService.getCourse(courseId);
+    if (refreshedCourse) {
+      setCourse(refreshedCourse);
+      setFormData((current) => ({
+        ...current,
+        sections: refreshedCourse.sections,
+      }));
+    }
+  }, [courseId]);
+
+  const videoUploads = useVideoUploadQueue({
+    courseId,
+    onCourseChanged: refreshCourseVideos,
+  });
+
   const resetVideoForm = () => {
-    setNewVideoTitle("");
+    setNewVideoFiles([]);
     setNewVideoDescription("");
-    setNewVideoFile(null);
     setNewVideoThumbnailFile(null);
     setNewVideoThumbnailPreview("");
-    setNewVideoMinutes("");
-    setNewVideoSeconds("");
-    setIsReadingVideoDuration(false);
-    setVideoDurationDetected(false);
+    setIsDraggingVideoFile(false);
     setSelectedSection(null);
   };
 
@@ -243,6 +258,15 @@ export default function EditCoursePage() {
 
   const getErrorMessage = (error: unknown, fallback: string) =>
     error instanceof Error && error.message ? error.message : fallback;
+
+  // Lee la duración del archivo; si no se puede en 8 s, Bunny la calcula al procesarlo
+  const readVideoDuration = (file: File) =>
+    Promise.race([
+      extractVideoDuration(file).catch(() => 0),
+      new Promise<number>((resolve) => setTimeout(() => resolve(0), 8000)),
+    ]).then((duration) =>
+      Number.isFinite(duration) && duration > 0 ? Math.round(duration) : 0,
+    );
 
   const extractVideoDuration = (file: File) =>
     new Promise<number>((resolve, reject) => {
@@ -337,48 +361,30 @@ export default function EditCoursePage() {
     }
   };
 
-  const handleVideoFileChange = async (file: File | null) => {
-    if (file && !file.type.startsWith("video/")) {
-      setError("Selecciona un archivo de video válido");
-      return;
-    }
-
-    setNewVideoFile(file);
-    setVideoDurationDetected(false);
-
-    if (!file) {
-      setNewVideoMinutes("");
-      setNewVideoSeconds("");
-      return;
-    }
-
-    if (!newVideoTitle.trim()) {
-      setNewVideoTitle(getTitleFromFileName(file.name));
-    }
-
-    try {
-      setIsReadingVideoDuration(true);
-      setError("");
-
-      const duration = await extractVideoDuration(file);
-      if (!Number.isFinite(duration) || duration <= 0) {
-        throw new Error("La duración del video no es válida");
-      }
-
-      const totalSeconds = Math.round(duration);
-      setNewVideoMinutes(String(Math.floor(totalSeconds / 60)));
-      setNewVideoSeconds(String(totalSeconds % 60));
-      setVideoDurationDetected(true);
-    } catch (error) {
+  const handleVideoFilesSelected = (files: File[]) => {
+    if (!files.length) return;
+    const videos = files.filter((file) => file.type.startsWith("video/"));
+    if (videos.length < files.length) {
       setError(
-        getErrorMessage(
-          error,
-          "No se pudo detectar la duración del video. Ingresa la duración manualmente.",
-        ),
+        videos.length
+          ? "Algunos archivos no son videos y no se agregaron"
+          : "Selecciona archivos de video válidos",
       );
-    } finally {
-      setIsReadingVideoDuration(false);
+    } else {
+      setError("");
     }
+    setNewVideoFiles((current) => [
+      ...current,
+      ...videos
+        .filter(
+          (file) =>
+            !current.some(
+              (item) =>
+                item.file.name === file.name && item.file.size === file.size,
+            ),
+        )
+        .map((file) => ({ file, title: getTitleFromFileName(file.name) })),
+    ]);
   };
 
   const handleVideoThumbnailFileChange = (file: File | null) => {
@@ -416,7 +422,7 @@ export default function EditCoursePage() {
   const handleVideoDrop = (event: React.DragEvent<HTMLDivElement>) => {
     event.preventDefault();
     setIsDraggingVideoFile(false);
-    handleVideoFileChange(event.dataTransfer.files?.[0] ?? null);
+    handleVideoFilesSelected(Array.from(event.dataTransfer.files || []));
   };
 
   const handleResourceFileChange = (file: File | null) => {
@@ -885,6 +891,10 @@ export default function EditCoursePage() {
       setSuccess("");
 
       if (!course) return;
+      if (videoUploads.hasActiveUploads) {
+        setError("Espera a que terminen de subir los videos antes de publicar");
+        return;
+      }
 
       await courseService.publishCourseDraft(courseId);
       const refreshedCourse = await courseService.getCourse(courseId);
@@ -958,73 +968,83 @@ export default function EditCoursePage() {
   };
 
   const handleAddVideo = async () => {
-    if (!newVideoTitle.trim() || !newVideoFile || !selectedSection)
-      return;
+    if (!newVideoFiles.length || !selectedSection) return;
 
     if (!selectedSection._id) {
       setError("Guarda la sección antes de subir videos");
       return;
     }
 
-    const minutes = parseInt(newVideoMinutes) || 0;
-    const seconds = parseInt(newVideoSeconds) || 0;
-
-    if (minutes < 0 || seconds < 0) {
-      setError("Los minutos y segundos no pueden ser negativos");
-      return;
-    }
-
-    if (seconds > 59) {
-      setError("Los segundos no pueden ser mayores a 59");
-      return;
-    }
-
-    const totalSeconds = minutes * 60 + seconds;
-
-    if (!minutes && !seconds) {
-      setError("Debes ingresar al menos minutos o segundos");
-      return;
-    }
-
-    if (totalSeconds <= 0) {
-      setError("La duración debe ser mayor a 0");
-      return;
-    }
-
-    if (!Number.isInteger(totalSeconds) || totalSeconds <= 0) {
-      setError("La duración debe ser un número entero positivo");
+    if (newVideoFiles.some((item) => !item.title.trim())) {
+      setError("Cada video necesita un título");
       return;
     }
 
     try {
-      setIsSaving(true);
+      setIsPreparingVideos(true);
       setError("");
+      const durations = await Promise.all(
+        newVideoFiles.map((item) => readVideoDuration(item.file)),
+      );
+      const baseOrder = selectedSection.videos?.length || 0;
+      const single = newVideoFiles.length === 1;
 
-      await courseService.uploadCourseVideo({
-        courseId,
-        sectionId: selectedSection._id,
-        file: newVideoFile,
-        title: newVideoTitle.trim(),
-        description: newVideoDescription.trim(),
-        duration: totalSeconds,
-        order: (selectedSection.videos?.length || 0) + 1,
-        thumbnail: newVideoThumbnailFile || undefined,
-      });
+      videoUploads.enqueue(
+        newVideoFiles.map((item, index) => ({
+          file: item.file,
+          sectionId: selectedSection._id as string,
+          title: item.title.trim(),
+          description: single ? newVideoDescription.trim() : undefined,
+          thumbnail: single ? newVideoThumbnailFile || undefined : undefined,
+          duration: durations[index],
+          order: baseOrder + index + 1,
+        })),
+      );
 
-      const refreshedCourse = await refreshCourse();
-      if (refreshedCourse) {
-        setSuccess(
-          hasProcessingVideo(refreshedCourse)
-            ? "Video subido y guardado correctamente. Bunny lo está procesando: en unos minutos estará disponible para los alumnos"
-            : "Video subido y guardado correctamente",
-        );
-      } else {
-        setError("Video subido, pero no se pudo refrescar el curso");
-      }
+      setSuccess(
+        single
+          ? "Subiendo el video. Puedes seguir editando el curso mientras tanto."
+          : `Subiendo ${newVideoFiles.length} videos. Puedes seguir editando el curso y completar la información de cada uno con el botón de editar.`,
+      );
       resetVideoForm();
       setShowAddVideoDialog(false);
+    } finally {
+      setIsPreparingVideos(false);
+    }
+  };
+
+  const handleOpenEditVideoInfo = (
+    section: EditableSection,
+    video: EditableVideo,
+  ) => {
+    if (!section._id || !video._id) return;
+    setVideoToEdit({
+      sectionId: section._id,
+      videoId: video._id,
+      title: video.title || "",
+      description: video.description || "",
+    });
+  };
+
+  const handleSaveVideoInfo = async () => {
+    if (!videoToEdit || !videoToEdit.title.trim()) return;
+    try {
+      setIsSaving(true);
+      setError("");
+      await courseService.updateVideoInfo(
+        courseId,
+        videoToEdit.sectionId,
+        videoToEdit.videoId,
+        {
+          title: videoToEdit.title.trim(),
+          description: videoToEdit.description.trim(),
+        },
+      );
+      await refreshCourseVideos();
+      setSuccess("Información del video guardada");
+      setVideoToEdit(null);
     } catch (error) {
-      setError(getErrorMessage(error, "Error al agregar el video"));
+      setError(getErrorMessage(error, "Error al guardar la información del video"));
     } finally {
       setIsSaving(false);
     }
@@ -1174,43 +1194,26 @@ export default function EditCoursePage() {
     setShowReplaceVideoDialog(true);
   };
 
-  const handleReplaceVideo = async () => {
+  const handleReplaceVideo = () => {
     if (!videoToReplace || !replacementVideoFile) {
       setError("Selecciona un archivo para reemplazar el video");
       return;
     }
 
-    try {
-      setIsSaving(true);
-      setError("");
-      setSuccess("");
-
-      await courseService.replaceCourseVideo({
-        courseId,
+    videoUploads.enqueue([
+      {
+        file: replacementVideoFile,
         sectionId: videoToReplace.sectionId,
         videoId: videoToReplace.videoId,
-        file: replacementVideoFile,
-      });
-
-      const refreshedCourse = await refreshCourse();
-      if (refreshedCourse) {
-        setSuccess(
-          hasProcessingVideo(refreshedCourse)
-            ? "Video reemplazado correctamente. Bunny lo está procesando: en unos minutos estará disponible para los alumnos"
-            : "Video reemplazado correctamente",
-        );
-      } else {
-        setError("Video reemplazado, pero no se pudo refrescar el curso");
-      }
-
-      setShowReplaceVideoDialog(false);
-      setVideoToReplace(null);
-      setReplacementVideoFile(null);
-    } catch (error) {
-      setError(getErrorMessage(error, "Error al reemplazar el video"));
-    } finally {
-      setIsSaving(false);
-    }
+        title: videoToReplace.title,
+      },
+    ]);
+    setSuccess(
+      "Subiendo el nuevo archivo. Los alumnos siguen viendo el video actual hasta que termine.",
+    );
+    setShowReplaceVideoDialog(false);
+    setVideoToReplace(null);
+    setReplacementVideoFile(null);
   };
 
   const handleOpenUpdateThumbnailDialog = (
@@ -1699,7 +1702,7 @@ export default function EditCoursePage() {
                           {section.videos && section.videos.length > 0 ? (
                             <List dense>
                               {section.videos.map((video, videoIndex) => (
-                                <ListItem key={videoIndex} sx={{ px: 0 }}>
+                                <ListItem key={(video as EditableVideo)._id || videoIndex} sx={{ px: 0, pr: 22 }}>
                                   <ListItemText
                                     primary={video.title}
                                     secondaryTypographyProps={{
@@ -1714,6 +1717,37 @@ export default function EditCoursePage() {
                                         <Typography variant="caption">
                                           {formatDuration(video.duration || 0)}
                                         </Typography>
+                                        {(() => {
+                                          const job = videoUploads.jobs.find(
+                                            (item) =>
+                                              item.videoId === (video as EditableVideo)._id &&
+                                              ["waiting", "uploading", "finishing"].includes(item.status),
+                                          );
+                                          if (job) {
+                                            return (
+                                              <Chip
+                                                size="small"
+                                                color="info"
+                                                label={
+                                                  job.status === "waiting"
+                                                    ? "En espera"
+                                                    : `${job.isReplacement ? "Reemplazando" : "Subiendo"} ${job.progress}%`
+                                                }
+                                              />
+                                            );
+                                          }
+                                          if (video.streamStatus === "uploading") {
+                                            return (
+                                              <Chip
+                                                size="small"
+                                                color="warning"
+                                                label="Subida incompleta"
+                                                title="La subida se interrumpió. Reemplaza el archivo o elimina este video."
+                                              />
+                                            );
+                                          }
+                                          return null;
+                                        })()}
                                         {video.streamStatus === "processing" && (
                                           <Chip
                                             size="small"
@@ -1745,6 +1779,22 @@ export default function EditCoursePage() {
                                     <IconButton
                                       edge="end"
                                       size="small"
+                                      title="Editar título y descripción"
+                                      onClick={() =>
+                                        handleOpenEditVideoInfo(
+                                          section as EditableSection,
+                                          video as EditableVideo,
+                                        )
+                                      }
+                                      disabled={isSaving}
+                                      color="primary"
+                                    >
+                                      <Edit />
+                                    </IconButton>
+                                    <IconButton
+                                      edge="end"
+                                      size="small"
+                                      title="Cambiar miniatura"
                                       onClick={() =>
                                         handleOpenUpdateThumbnailDialog(
                                           section as EditableSection,
@@ -2718,51 +2768,94 @@ export default function EditCoursePage() {
           >
             <UploadFile color="primary" sx={{ fontSize: 42, mb: 1 }} />
             <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-              {isReadingVideoDuration
-                ? "Leyendo duración..."
-                : newVideoFile
-                  ? "Cambiar archivo de video"
-                  : "Selecciona o arrastra tu video aquí"}
+              {newVideoFiles.length
+                ? "Agregar más videos"
+                : "Selecciona o arrastra tus videos aquí"}
             </Typography>
             <Typography variant="body2" color="text.secondary">
-              Haz click para abrir el explorador o suelta un archivo de video.
+              Puedes elegir varios videos de tu carpeta a la vez.
             </Typography>
             <input
               ref={videoFileInputRef}
               hidden
               type="file"
               accept="video/*"
-              onChange={(e) =>
-                handleVideoFileChange(e.target.files?.[0] ?? null)
-              }
+              multiple
+              onChange={(e) => {
+                handleVideoFilesSelected(Array.from(e.target.files || []));
+                e.target.value = "";
+              }}
             />
           </Box>
-          {newVideoFile && (
-            <Typography
-              variant="caption"
-              color="text.secondary"
-              sx={{ mb: 2, display: "block" }}
-            >
-              Archivo seleccionado: {newVideoFile.name}
-            </Typography>
+          {newVideoFiles.length > 0 && (
+            <Box sx={{ mb: 2 }}>
+              <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 600 }}>
+                {newVideoFiles.length === 1
+                  ? "Título del video"
+                  : `${newVideoFiles.length} videos · títulos (los puedes cambiar después)`}
+              </Typography>
+              <Box
+                sx={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 1,
+                  maxHeight: 280,
+                  overflowY: "auto",
+                  pt: 1,
+                }}
+              >
+                {newVideoFiles.map((item, index) => (
+                  <Box
+                    key={`${item.file.name}-${item.file.size}`}
+                    display="flex"
+                    alignItems="center"
+                    gap={1}
+                  >
+                    <TextField
+                      fullWidth
+                      size="small"
+                      label={`Video ${index + 1}`}
+                      value={item.title}
+                      error={!item.title.trim()}
+                      helperText={`${item.file.name} · ${
+                        item.file.size < 1024 * 1024
+                          ? `${Math.max(1, Math.round(item.file.size / 1024))} KB`
+                          : `${(item.file.size / (1024 * 1024)).toFixed(item.file.size < 10 * 1024 * 1024 ? 1 : 0)} MB`
+                      }`}
+                      onChange={(e) =>
+                        setNewVideoFiles((current) =>
+                          current.map((entry, entryIndex) =>
+                            entryIndex === index
+                              ? { ...entry, title: e.target.value }
+                              : entry,
+                          ),
+                        )
+                      }
+                    />
+                    <IconButton
+                      size="small"
+                      aria-label="Quitar video"
+                      onClick={() =>
+                        setNewVideoFiles((current) =>
+                          current.filter((_, entryIndex) => entryIndex !== index),
+                        )
+                      }
+                    >
+                      <Delete fontSize="small" />
+                    </IconButton>
+                  </Box>
+                ))}
+              </Box>
+            </Box>
           )}
-          {videoDurationDetected && (
-            <Typography
-              variant="caption"
-              color="success.main"
-              sx={{ mb: 2, display: "block" }}
-            >
-              Duración detectada automáticamente. Puedes ajustarla si lo
-              necesitas.
-            </Typography>
+          {newVideoFiles.length > 1 && (
+            <Alert severity="info" sx={{ mb: 2 }}>
+              La descripción y la miniatura de cada video las puedes agregar
+              después con el botón de editar, aun mientras se suben.
+            </Alert>
           )}
-          <TextField
-            fullWidth
-            label="Título del Video"
-            value={newVideoTitle}
-            onChange={(e) => setNewVideoTitle(e.target.value)}
-            sx={{ mb: 2 }}
-          />
+          {newVideoFiles.length === 1 && (
+          <>
           <TextField
             fullWidth
             multiline
@@ -2855,50 +2948,15 @@ export default function EditCoursePage() {
               </Box>
             )}
           </Box>
-          <Box sx={{ display: "flex", gap: 2 }}>
-            <TextField
-              fullWidth
-              type="number"
-              label="Minutos"
-              value={newVideoMinutes}
-              onChange={(e) => {
-                const value = e.target.value;
-                if (
-                  value === "" ||
-                  (parseInt(value) >= 0 && parseInt(value) <= 999)
-                ) {
-                  setNewVideoMinutes(value);
-                }
-              }}
-              placeholder="5"
-              inputProps={{ min: 0, max: 999 }}
-              helperText="0-999 minutos"
-            />
-            <TextField
-              fullWidth
-              type="number"
-              label="Segundos"
-              value={newVideoSeconds}
-              onChange={(e) => {
-                const value = e.target.value;
-                if (
-                  value === "" ||
-                  (parseInt(value) >= 0 && parseInt(value) <= 59)
-                ) {
-                  setNewVideoSeconds(value);
-                }
-              }}
-              placeholder="30"
-              inputProps={{ min: 0, max: 59 }}
-              helperText="0-59 segundos"
-            />
-          </Box>
+          </>
+          )}
           <Typography
             variant="caption"
             color="text.secondary"
             sx={{ mt: 1, display: "block" }}
           >
-            La duración se calcula automáticamente al seleccionar el archivo.
+            Al subir, el modal se cierra y verás el avance de cada video abajo a
+            la derecha. La duración se toma del archivo automáticamente.
           </Typography>
         </DialogContent>
         <DialogActions>
@@ -2914,10 +2972,18 @@ export default function EditCoursePage() {
           <Button
             onClick={handleAddVideo}
             variant="contained"
-            disabled={isSaving || isReadingVideoDuration || !newVideoFile}
-            startIcon={isSaving ? <CircularProgress size={20} /> : <Add />}
+            disabled={
+              isPreparingVideos ||
+              !newVideoFiles.length ||
+              newVideoFiles.some((item) => !item.title.trim())
+            }
+            startIcon={
+              isPreparingVideos ? <CircularProgress size={20} /> : <UploadFile />
+            }
           >
-            {isSaving ? "Guardando..." : "Agregar"}
+            {newVideoFiles.length > 1
+              ? `Subir ${newVideoFiles.length} videos`
+              : "Subir video"}
           </Button>
         </DialogActions>
       </Dialog>
@@ -3064,6 +3130,61 @@ export default function EditCoursePage() {
       </Dialog>
 
       <Dialog
+        open={!!videoToEdit}
+        onClose={() => !isSaving && setVideoToEdit(null)}
+        maxWidth="sm"
+        fullWidth
+      >
+        <DialogTitle>Información del video</DialogTitle>
+        <DialogContent>
+          <TextField
+            fullWidth
+            label="Título del video"
+            value={videoToEdit?.title || ""}
+            error={!!videoToEdit && !videoToEdit.title.trim()}
+            onChange={(e) =>
+              setVideoToEdit((current) =>
+                current ? { ...current, title: e.target.value } : current,
+              )
+            }
+            sx={{ mt: 1, mb: 2 }}
+          />
+          <TextField
+            fullWidth
+            multiline
+            rows={4}
+            label="Descripción (opcional)"
+            value={videoToEdit?.description || ""}
+            onChange={(e) =>
+              setVideoToEdit((current) =>
+                current ? { ...current, description: e.target.value } : current,
+              )
+            }
+          />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setVideoToEdit(null)} disabled={isSaving}>
+            Cancelar
+          </Button>
+          <Button
+            variant="contained"
+            onClick={handleSaveVideoInfo}
+            disabled={isSaving || !videoToEdit?.title.trim()}
+            startIcon={isSaving ? <CircularProgress size={20} /> : <Save />}
+          >
+            Guardar
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <VideoUploadPanel
+        jobs={videoUploads.jobs}
+        onCancel={videoUploads.cancel}
+        onRetry={videoUploads.retry}
+        onClearFinished={videoUploads.clearFinished}
+      />
+
+      <Dialog
         open={showReplaceVideoDialog}
         onClose={() => {
           if (!isSaving) {
@@ -3128,7 +3249,7 @@ export default function EditCoursePage() {
               isSaving ? <CircularProgress size={20} /> : <UploadFile />
             }
           >
-            {isSaving ? "Reemplazando..." : "Reemplazar"}
+            Reemplazar
           </Button>
         </DialogActions>
       </Dialog>
